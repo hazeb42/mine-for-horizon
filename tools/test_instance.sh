@@ -39,6 +39,7 @@ build)
 play)
     V=$(version_dir)
     mkdir -p "$E2E_HOME/shaderpacks"
+    rm -f "$E2E_HOME/.shape"
     cp "$GAME/shaderpacks/$PACK" "$GAME/shaderpacks/$PACK.txt" "$E2E_HOME/shaderpacks/" 2>/dev/null || true
     [ -e "$E2E_HOME/horizon-graphics.txt" ] || cp "$GAME/horizon-graphics.txt" "$E2E_HOME/"
     HORIZON_HOME=$E2E_HOME HORIZON_NO_AUDIO=1 HORIZON_TELEMETRY_URL=off \

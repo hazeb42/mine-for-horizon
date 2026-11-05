@@ -98,3 +98,43 @@ helper = "hook_unload.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
+
+[[module]]
+id = "view"
+file = "crates/horizon-client/src/game.rs"
+name = "ultimine_view"
+source = "view.rs"
+
+[[injection]]
+id = "destroy"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_destroy_block"
+helper = "hook_destroy.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "pos", ty = "[i32;3]", value = "pos" },
+]
+
+[[injection]]
+id = "pop"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::Game<'_>::pop_resource"
+helper = "hook_pop.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "pos", ty = "[i32;3]", value = "pos" },
+  { name = "stack", ty = "&mut horizon_client::items::ItemStack", value = "&mut stack" },
+]
+
+[[injection]]
+id = "orbs"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client::game::Game<'_>::spawn_orbs"
+helper = "hook_orbs.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "at", ty = "[f64;3]", value = "at" },
+  { name = "value", ty = "u32", value = "value" },
+]
