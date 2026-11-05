@@ -1,0 +1,25 @@
+[mod]
+id = "ultimine"
+version = "0.1.0"
+priority = 100
+
+# Lié à ce commit : le mod appelle des fonctions internes du jeu qui ne sont pas des points
+# d'accroche stables (break_block_as_player, pop_resource, spawn_orbs, clip_ray).
+[compatibility]
+horizon_revision = "f319701e8c9ab657ff562250b3ba07b2d654e3bc"
+
+[[module]]
+id = "engine"
+file = "crates/horizon-client/src/game.rs"
+name = "ultimine"
+source = "engine.rs"
+
+# La ligne dans Options > Mods, avec la touche configurable.
+[[injection]]
+id = "list"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_mods"
+helper = "hook_list.rs"
+bindings = [
+  { name = "mods", ty = "&mut Vec<crate::game::native_hooks::NativeMod>", value = "&mut *mods" },
+]
