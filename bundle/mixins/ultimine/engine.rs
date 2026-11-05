@@ -1,6 +1,8 @@
 // Le moteur d'Ultimine : les formes, la configuration et les messages. Il n'importe rien du
 // jeu, pour se tester seul (tests/engine). Injecté comme `crate::game::ultimine`.
 
+use std::collections::{BTreeMap, HashSet, VecDeque};
+
 pub const ID: &str = "ultimine";
 pub const VERSION: &str = "0.1.0";
 pub const DESCRIPTION: &str = "Mine plusieurs blocs d'un coup en maintenant une touche.";
@@ -268,4 +270,202 @@ pub fn blocks_label(shape: Shape, count: Option<usize>) -> String {
         Some(n) => format!("{} · {n} blocs", shape.label()),
         None => shape.label().to_owned(),
     }
+}
+
+/// Ce que le moteur doit savoir d'une case. `selectable` et `group` suivent la spec, §3.3.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockInfo {
+    pub selectable: bool,
+    pub group: String,
+}
+
+pub trait BlockView {
+    /// `None` pour un chunk non chargé ou hors des limites de hauteur.
+    fn block(&self, p: Pos) -> Option<BlockInfo>;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Request {
+    pub origin: Pos,
+    pub face: Dir,
+    pub facing: Dir,
+    pub feet_y: i32,
+    pub shape: Shape,
+}
+
+/// Les blocs à casser, le bloc visé en tête et sans doublon. `[origin]` seul si le bloc visé
+/// n'est pas sélectionnable.
+pub fn plan<V: BlockView + ?Sized>(view: &V, req: &Request, cfg: &Config) -> Vec<Pos> {
+    let origin = req.origin;
+    let Some(first) = view.block(origin).filter(|b| b.selectable) else {
+        return vec![origin];
+    };
+    let limit = cfg.max_blocks as usize;
+    match req.shape {
+        Shape::Free => free(view, origin, &first.group, limit),
+        _ => shaped(view, req, cfg, limit),
+    }
+}
+
+/// Parcours en largeur sur les 26 voisins, à travers le groupe du bloc visé.
+fn free<V: BlockView + ?Sized>(view: &V, origin: Pos, group: &str, limit: usize) -> Vec<Pos> {
+    let mut out = vec![origin];
+    let mut seen = HashSet::from([origin]);
+    let mut queue = VecDeque::from([origin]);
+    while let Some(at) = queue.pop_front() {
+        for delta in neighbours() {
+            if out.len() >= limit {
+                return out;
+            }
+            let next = add(at, delta);
+            if !seen.insert(next) {
+                continue;
+            }
+            if view
+                .block(next)
+                .is_some_and(|b| b.selectable && b.group == group)
+            {
+                out.push(next);
+                queue.push_back(next);
+            }
+        }
+    }
+    out
+}
+
+/// Les 26 voisins, les faces d'abord pour casser au plus près.
+fn neighbours() -> Vec<Pos> {
+    let mut all = Vec::with_capacity(26);
+    for x in -1..=1 {
+        for y in -1..=1 {
+            for z in -1..=1 {
+                if [x, y, z] != [0, 0, 0] {
+                    all.push([x, y, z]);
+                }
+            }
+        }
+    }
+    all.sort_by_key(|d: &Pos| d.iter().map(|v| v.abs()).sum::<i32>());
+    all
+}
+
+/// Tunnels, carré et escaliers : toutes les cases sélectionnables, couche par couche. Une case
+/// absente ou non sélectionnable est sautée, et ne compte pas dans la limite.
+fn shaped<V: BlockView + ?Sized>(view: &V, req: &Request, cfg: &Config, limit: usize) -> Vec<Pos> {
+    let mut out = vec![req.origin];
+    let mut seen = HashSet::from([req.origin]);
+    let layers = if req.shape == Shape::Square3x3 {
+        1
+    } else {
+        cfg.max_depth as i32
+    };
+    for i in 0..layers {
+        for cell in layer(req, i) {
+            if out.len() >= limit {
+                return out;
+            }
+            if seen.insert(cell) && view.block(cell).is_some_and(|b| b.selectable) {
+                out.push(cell);
+            }
+        }
+    }
+    out
+}
+
+/// Les cases de la couche `i`, spec §3.2.
+fn layer(req: &Request, i: i32) -> Vec<Pos> {
+    const UP: Pos = [0, 1, 0];
+    let d = req.face.opposite();
+    let along = add(req.origin, scale(d.vector(), i));
+    match req.shape {
+        Shape::Free => Vec::new(),
+        Shape::Tunnel1x2 => {
+            let v = if d.is_vertical() {
+                req.facing.vector()
+            } else if req.origin[1] > req.feet_y {
+                scale(UP, -1)
+            } else {
+                UP
+            };
+            vec![along, add(along, v)]
+        }
+        Shape::Tunnel3x3 | Shape::Square3x3 => {
+            let (u, w) = cross_axes(d);
+            let mut cells = Vec::with_capacity(9);
+            for a in -1..=1 {
+                for b in -1..=1 {
+                    cells.push(add(add(along, scale(u, a)), scale(w, b)));
+                }
+            }
+            cells
+        }
+        Shape::StairsUp => stairs(req.origin, add(req.facing.vector(), UP), i),
+        Shape::StairsDown => stairs(req.origin, add(req.facing.vector(), scale(UP, -1)), i),
+    }
+}
+
+/// Une marche : une colonne de 3 blocs de haut, assez pour y marcher.
+fn stairs(origin: Pos, step: Pos, i: i32) -> Vec<Pos> {
+    let base = add(origin, scale(step, i));
+    (0..3).map(|k| add(base, [0, k, 0])).collect()
+}
+
+/// Les deux axes du plan perpendiculaire à `d`.
+fn cross_axes(d: Dir) -> (Pos, Pos) {
+    match d {
+        Dir::Down | Dir::Up => ([1, 0, 0], [0, 0, 1]),
+        Dir::North | Dir::South => ([0, 1, 0], [1, 0, 0]),
+        Dir::West | Dir::East => ([0, 1, 0], [0, 0, 1]),
+    }
+}
+
+fn add(a: Pos, b: Pos) -> Pos {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+fn scale(a: Pos, by: i32) -> Pos {
+    [a[0] * by, a[1] * by, a[2] * by]
+}
+
+/// Un segment d'un bloc de long entre deux coins, le plus petit en premier.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Edge(pub Pos, pub Pos);
+
+/// Les arêtes du contour : un segment reste si 1 ou 3 blocs le touchent, ou 2 blocs en
+/// diagonale. Sinon il est à l'intérieur d'une surface ou du volume.
+pub fn silhouette(blocks: &[Pos]) -> Vec<Edge> {
+    let unique: HashSet<Pos> = blocks.iter().copied().collect();
+    let mut touching: BTreeMap<Edge, Vec<Pos>> = BTreeMap::new();
+    for &block in &unique {
+        for edge in block_edges(block) {
+            touching.entry(edge).or_default().push(block);
+        }
+    }
+    touching
+        .into_iter()
+        .filter(|(edge, around)| match around.as_slice() {
+            [_] | [_, _, _] => true,
+            [a, b] => (0..3).all(|axis| edge.0[axis] != edge.1[axis] || a[axis] != b[axis]),
+            _ => false,
+        })
+        .map(|(edge, _)| edge)
+        .collect()
+}
+
+fn block_edges(block: Pos) -> Vec<Edge> {
+    let mut edges = Vec::with_capacity(12);
+    for axis in 0..3 {
+        let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+        for du in 0..=1 {
+            for dv in 0..=1 {
+                let mut start = block;
+                start[u] += du;
+                start[v] += dv;
+                let mut end = start;
+                end[axis] += 1;
+                edges.push(Edge(start, end));
+            }
+        }
+    }
+    edges
 }
