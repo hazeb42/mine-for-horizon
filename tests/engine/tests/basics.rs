@@ -1,0 +1,202 @@
+use engine::*;
+
+#[test]
+fn config_defaults() {
+    let c = Config::from_json("{}").unwrap();
+    assert_eq!(
+        (c.max_blocks, c.max_depth, c.protect_tool, c.gather_drops),
+        (64, 32, true, true)
+    );
+    assert!((c.fatigue_per_block - 0.1).abs() < 1e-6);
+    assert_eq!(c, Config::default());
+}
+
+#[test]
+fn config_ignores_unknown_keys() {
+    assert_eq!(
+        Config::from_json(r#"{"x":1,"max_blocks":8}"#).unwrap().max_blocks,
+        8
+    );
+}
+
+#[test]
+fn config_accepts_the_bounds() {
+    let c = Config::from_json(
+        r#"{"max_blocks":1024,"max_depth":128,"fatigue_per_block":40,"protect_tool":false,"gather_drops":false}"#,
+    )
+    .unwrap();
+    assert_eq!((c.max_blocks, c.max_depth), (1024, 128));
+    assert_eq!(c.fatigue_per_block, 40.0);
+    assert!(!c.protect_tool && !c.gather_drops);
+    assert_eq!(Config::from_json(r#"{"max_blocks":1,"max_depth":1,"fatigue_per_block":0}"#).unwrap().max_blocks, 1);
+}
+
+#[test]
+fn config_rejects_out_of_range() {
+    for bad in [
+        r#"{"max_blocks":0}"#,
+        r#"{"max_blocks":1025}"#,
+        r#"{"max_blocks":1.5}"#,
+        r#"{"max_depth":0}"#,
+        r#"{"max_depth":129}"#,
+        r#"{"fatigue_per_block":-0.1}"#,
+        r#"{"fatigue_per_block":40.5}"#,
+        r#"{"protect_tool":1}"#,
+        r#"{"gather_drops":"oui"}"#,
+        r#"{"max_blocks":"64"}"#,
+        "not json",
+        "[]",
+    ] {
+        assert!(Config::from_json(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn yaw_matches_vanilla() {
+    for (yaw, d) in [
+        (0.0, Dir::South),
+        (44.0, Dir::South),
+        (46.0, Dir::West),
+        (90.0, Dir::West),
+        (180.0, Dir::North),
+        (-90.0, Dir::East),
+        (-180.0, Dir::North),
+        (359.0, Dir::South),
+        (-359.0, Dir::South),
+    ] {
+        assert_eq!(Dir::from_yaw(yaw), d, "{yaw}");
+    }
+}
+
+#[test]
+fn dir_ids_follow_vanilla() {
+    for (id, d) in [
+        (0, Dir::Down),
+        (1, Dir::Up),
+        (2, Dir::North),
+        (3, Dir::South),
+        (4, Dir::West),
+        (5, Dir::East),
+    ] {
+        assert_eq!(Dir::from_id(id), Some(d));
+        assert_eq!(d.id(), id);
+    }
+    assert_eq!(Dir::from_id(6), None);
+}
+
+#[test]
+fn dir_vectors_and_normals() {
+    assert_eq!(Dir::North.vector(), [0, 0, -1]);
+    assert_eq!(Dir::South.vector(), [0, 0, 1]);
+    assert_eq!(Dir::West.vector(), [-1, 0, 0]);
+    assert_eq!(Dir::East.vector(), [1, 0, 0]);
+    assert_eq!(Dir::Up.vector(), [0, 1, 0]);
+    assert_eq!(Dir::Down.vector(), [0, -1, 0]);
+    assert_eq!(Dir::North.opposite(), Dir::South);
+    assert_eq!(Dir::Up.opposite(), Dir::Down);
+    assert!(Dir::Up.is_vertical() && !Dir::East.is_vertical());
+    assert_eq!(Dir::from_normal([0, 0, -1]), Some(Dir::North));
+    assert_eq!(Dir::from_normal([0, 1, 0]), Some(Dir::Up));
+    assert_eq!(Dir::from_normal([1, 1, 0]), None);
+    assert_eq!(Dir::from_normal([0, 0, 0]), None);
+}
+
+#[test]
+fn shape_cycle_loops() {
+    assert_eq!(Shape::StairsDown.next(), Shape::Free);
+    assert_eq!(Shape::Free.prev(), Shape::StairsDown);
+    assert_eq!(Shape::Free.next(), Shape::Tunnel1x2);
+    for id in 0..6 {
+        let shape = Shape::from_id(id).unwrap();
+        assert_eq!(shape.id(), id);
+        assert_eq!(shape.next().prev(), shape);
+    }
+    assert_eq!(Shape::from_id(6), None);
+}
+
+#[test]
+fn shape_labels_are_french() {
+    let labels = [
+        (Shape::Free, "Libre"),
+        (Shape::Tunnel1x2, "Tunnel 1×2"),
+        (Shape::Tunnel3x3, "Tunnel 3×3"),
+        (Shape::Square3x3, "Carré 3×3"),
+        (Shape::StairsUp, "Escalier montant"),
+        (Shape::StairsDown, "Escalier descendant"),
+    ];
+    for (shape, label) in labels {
+        assert_eq!(shape.label(), label);
+    }
+}
+
+#[test]
+fn state_round_trip() {
+    let s = ClientState {
+        active: true,
+        shape: Shape::Tunnel3x3,
+        face: Dir::North,
+        facing: Dir::East,
+    };
+    assert_eq!(ClientState::decode(&s.encode()), Some(s));
+}
+
+#[test]
+fn state_rejects_bad_bytes() {
+    for bad in [
+        &[][..],
+        &[1, 0, 0][..],
+        &[2, 0, 0, 2][..],
+        &[1, 6, 0, 2][..],
+        &[1, 0, 6, 2][..],
+        &[1, 0, 0, 0][..],
+        &[1, 0, 0, 1][..],
+        &[1, 0, 0, 2, 9][..],
+    ] {
+        assert_eq!(ClientState::decode(bad), None, "{bad:?}");
+    }
+}
+
+#[test]
+fn ready_round_trip() {
+    let c = Config {
+        max_blocks: 100,
+        max_depth: 12,
+        ..Config::default()
+    };
+    assert_eq!(decode_ready(&encode_ready(Some(&c))), Some((100, 12)));
+    assert_eq!(decode_ready(&encode_ready(None)), Some((0, 0)));
+    assert_eq!(decode_ready(&[0; 7]), None);
+    assert_eq!(decode_ready(&[0; 9]), None);
+}
+
+#[test]
+fn tool_protection_reserves_the_target() {
+    assert!(!tool_must_stop(250, 245, 1)); // reste 5
+    assert!(!tool_must_stop(250, 247, 1)); // reste 3
+    assert!(tool_must_stop(250, 248, 1)); // reste 2
+    assert!(tool_must_stop(250, 249, 1)); // reste 1
+    assert!(!tool_must_stop(0, 0, 0)); // pas de durabilité
+    assert!(!tool_must_stop(250, 249, 0)); // ne s'use pas sur les blocs
+    assert!(tool_must_stop(250, 246, 2)); // épée : reste 4
+    assert!(!tool_must_stop(250, 245, 2)); // épée : reste 5
+}
+
+#[test]
+fn fatigue_subtracts_what_the_game_adds() {
+    let c = Config::default();
+    assert!((extra_fatigue(&c) - 0.095).abs() < 1e-6);
+    assert_eq!(
+        extra_fatigue(&Config {
+            fatigue_per_block: 0.0,
+            ..c
+        }),
+        0.0
+    );
+}
+
+#[test]
+fn labels() {
+    assert_eq!(blocks_label(Shape::Tunnel3x3, Some(9)), "Tunnel 3×3 · 9 blocs");
+    assert_eq!(blocks_label(Shape::Free, Some(1)), "Libre · 1 bloc");
+    assert_eq!(blocks_label(Shape::StairsUp, None), "Escalier montant");
+}

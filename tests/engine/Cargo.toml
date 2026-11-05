@@ -1,0 +1,14 @@
+[package]
+name = "ultimine-engine-tests"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "engine"
+path = "../../bundle/mixins/ultimine/engine.rs"
+
+[dependencies]
+serde_json = "1"
+
+[workspace]
