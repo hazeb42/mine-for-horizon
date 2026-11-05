@@ -37,17 +37,6 @@ name = "ultimine_server"
 source = "server.rs"
 
 [[injection]]
-id = "key"
-kind = "HEAD"
-target = "horizon_client::game::native_hooks::Game<'_>::native_key"
-helper = "hook_key.rs"
-bindings = [
-  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
-  { name = "key", ty = "&str", value = "key" },
-  { name = "pressed", ty = "bool", value = "pressed" },
-]
-
-[[injection]]
 id = "wheel"
 kind = "HEAD"
 target = "horizon_client::game::native_hooks::Game<'_>::native_wheel"

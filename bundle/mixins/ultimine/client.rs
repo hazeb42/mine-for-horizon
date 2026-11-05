@@ -1,7 +1,7 @@
 // La moitié client d'Ultimine : la touche, la molette, l'état envoyé au serveur. Injecté comme
 // `crate::game::ultimine_client`. Ne fait rien sur le `Game` d'un serveur.
 use super::Game;
-use super::ultimine::{self as engine, BlockView, ClientState, Config, Dir, Pos, Request, Shape};
+use super::ultimine::{self as engine, BlockView, ClientState, Config, Dir, Pos, Request, Shape, Wheel};
 use super::ultimine_view::GameView;
 use std::sync::Mutex;
 
@@ -10,9 +10,9 @@ use std::sync::Mutex;
 const HEARTBEAT_TICKS: u32 = 10;
 
 struct Client {
-    key_down: bool,
     /// Conservée jusqu'à la fermeture du jeu.
     shape: Shape,
+    wheel: Wheel,
     /// La dernière face visée.
     face: Dir,
     last_sent: Option<ClientState>,
@@ -27,8 +27,8 @@ struct Client {
 }
 
 static CLIENT: Mutex<Client> = Mutex::new(Client {
-    key_down: false,
     shape: Shape::Free,
+    wheel: Wheel::new(),
     face: Dir::Up,
     last_sent: None,
     ticks_since_sent: 0,
@@ -67,31 +67,39 @@ impl Game<'_> {
         self.native_window()
             && self.native_on(engine::ID)
             && self.native_playing()
-            && client(|c| c.key_down)
+            && self.ultimine_key_held()
     }
 
-    pub(super) fn ultimine_key(&mut self, key: &str, pressed: bool) {
-        if !self.native_window() {
-            return;
+    /// La touche telle qu'elle est maintenant. `native_key` ne suffit pas : le chat, d'autres
+    /// écrans et une perte de focus avalent le relâchement, et le mod resterait actif.
+    fn ultimine_key_held(&self) -> bool {
+        let name = self.native_mod_key(engine::ID, engine::KEY, engine::DEFAULT_KEY);
+        if let Some(key) = horizon_client::keybinds::key_code(&name) {
+            return self.physical_keys.contains(&key);
         }
-        if key == self.native_mod_key(engine::ID, engine::KEY, engine::DEFAULT_KEY) {
-            client(|c| c.key_down = pressed);
-        }
+        horizon_client::keybinds::mouse_button(&name)
+            .is_some_and(|button| self.physical_buttons.contains(&button))
     }
 
     pub(super) fn ultimine_wheel(&mut self, steps: f32, claimed: &mut bool) {
         if steps == 0.0 || !self.ultimine_active() {
             return;
         }
-        client(|c| {
-            c.shape = if steps > 0.0 {
-                c.shape.prev()
-            } else {
-                c.shape.next()
-            };
-        });
         *claimed = true;
-        self.ultimine_send_state();
+        let whole = client(|c| {
+            let whole = c.wheel.push(steps);
+            for _ in 0..whole.abs() {
+                c.shape = if whole > 0 {
+                    c.shape.prev()
+                } else {
+                    c.shape.next()
+                };
+            }
+            whole
+        });
+        if whole != 0 {
+            self.ultimine_send_state();
+        }
     }
 
     pub(super) fn ultimine_client_tick(&mut self) {

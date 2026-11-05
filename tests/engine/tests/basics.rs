@@ -205,3 +205,24 @@ fn labels() {
 fn default_config_file_is_the_defaults() {
     assert_eq!(Config::from_json(DEFAULT_CONFIG_JSON).unwrap(), Config::default());
 }
+
+#[test]
+fn wheel_gathers_fractional_steps() {
+    let mut wheel = Wheel::default();
+    for _ in 0..9 {
+        assert_eq!(wheel.push(0.1), 0);
+    }
+    assert_eq!(wheel.push(0.2), 1);
+    assert_eq!(wheel.push(1.0), 1);
+    assert_eq!(wheel.push(3.0), 3);
+    assert_eq!(wheel.push(-2.0), -2);
+}
+
+#[test]
+fn wheel_forgets_when_the_direction_changes() {
+    let mut wheel = Wheel::default();
+    assert_eq!(wheel.push(0.9), 0);
+    assert_eq!(wheel.push(-0.5), 0);
+    assert_eq!(wheel.push(-0.5), -1);
+    assert_eq!(wheel.push(0.0), 0);
+}

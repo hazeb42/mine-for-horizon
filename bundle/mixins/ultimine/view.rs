@@ -37,6 +37,7 @@ impl BlockView for GameView<'_, '_> {
             && !LIQUIDS.contains(&name)
             && facts.hardness >= 0.0
             && !game.world.block_entities.contains_key(&(x, y, z))
+            && game.border.contains(f64::from(x), f64::from(z))
             && harvestable;
         let group = ORE_TAGS
             .iter()

@@ -428,6 +428,7 @@ def key_released_in_screen():
     mine(20, 202, 14)
     left = count(20, 202, 14, 20, 202, 28).get("stone")
     check(left == 14, f"il reste {left} blocs, attendu 14 : le mod est resté actif")
+    no_panic()
 
 
 @scenario
@@ -464,6 +465,75 @@ def tunnel_into_lava():
 def key_up_shape_free() -> None:
     set_shape("Free")
     ctl("key", KEY, "up")
+
+
+# --- Relecture finale -----------------------------------------------------------------------
+
+
+@scenario
+def key_lost_without_release():
+    """La fenêtre perd la touche sans le dire aux mods : chat, alt-tab, autres écrans."""
+    reset_arena()
+    hold(PICK)
+    line("minecraft:stone", 15)
+    key_down()
+    set_shape("Free")
+    ctl("release")  # vide les touches physiques sans passer par native_key, comme une perte de focus
+    ctl("wait", 3)
+    mine(20, 202, 14)
+    left = count(20, 202, 14, 20, 202, 28).get("stone")
+    check(left == 14, f"il reste {left} blocs, attendu 14 : le mod est resté actif")
+
+
+@scenario
+def border_stops_extras():
+    reset_arena()
+    hold(PICK)
+    line("minecraft:stone", 15)
+    ctl("command", "worldborder center 20 14")
+    ctl("command", "worldborder set 10")
+    try:
+        key_down()
+        set_shape("Free")
+        mine(20, 202, 14)
+        left = count(20, 202, 14, 20, 202, 28).get("stone")
+    finally:
+        ctl("command", "worldborder set 59999968")
+    # Le centre tombe au milieu du bloc : la bordure va de z = 9,5 à 19,5, donc z = 20 à 28 restent.
+    check(left == 9, f"il reste {left} blocs, attendu 9 : le mod a cassé hors de la bordure")
+
+
+@scenario
+def door_as_target():
+    reset_arena()
+    hold(PICK)
+    ctl("setblock", 20, 201, 14, "minecraft:oak_door[half=lower]")
+    ctl("setblock", 20, 202, 14, "minecraft:oak_door[half=upper]")
+    key_down()
+    set_shape("Tunnel1x2")
+    mine(20, 202, 14)
+    ctl("wait", 5)
+    check("oak_door" not in count(20, 201, 14, 20, 202, 14), "la porte doit être retirée")
+    check(item_count("minecraft:oak_door") == 1, f"{item_count('minecraft:oak_door')} portes, attendu 1")
+    no_panic()
+
+
+@scenario
+def tall_plant_in_tunnel():
+    reset_arena()
+    hold(PICK)
+    ctl("fill", 19, 201, 14, 21, 203, 14, "minecraft:stone")
+    ctl("setblock", 20, 200, 15, "minecraft:grass_block")
+    ctl("setblock", 20, 201, 15, "minecraft:sunflower[half=lower]")
+    ctl("setblock", 20, 202, 15, "minecraft:sunflower[half=upper]")
+    key_down()
+    set_shape("Tunnel1x2")
+    mine(20, 202, 14)
+    ctl("wait", 5)
+    check("sunflower" not in count(20, 201, 15, 20, 202, 15), "la plante doit être retirée")
+    found = item_count("minecraft:sunflower")
+    check(found <= 1, f"{found} tournesols, attendu 1 au plus")
+    no_panic()
 
 
 # --- Texte et aperçu : Claude lit les captures écrites dans E2E_HOME/shots ------------------

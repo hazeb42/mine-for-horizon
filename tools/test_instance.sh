@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # L'instance de test d'Ultimine : setup | build [profil] | play | stop.
-# E2E_HOME est le dossier temporaire du jeu de test. Rien n'est écrit dans les données du joueur.
+# E2E_HOME est le dossier temporaire du jeu de test. Seule l'instance ultimine-test est modifiée dans
+# ~/.local/share/horizon, et --trust-native-code ne sert que pour elle, sur autorisation du joueur.
 set -euo pipefail
 
 : "${E2E_HOME:?E2E_HOME doit pointer vers un dossier temporaire}"

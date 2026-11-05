@@ -71,6 +71,8 @@ const UNIFORM_SIZE: u64 = 80;
 const INSTANCE_SIZE: u64 = 24;
 
 struct Renderer {
+    /// Après une perte du GPU, le jeu crée un autre device : rien de celui-ci ne resservirait.
+    device: wgpu::Device,
     format: wgpu::TextureFormat,
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
@@ -164,6 +166,7 @@ impl Renderer {
         });
         let capacity = 1024;
         Renderer {
+            device: device.clone(),
             format,
             pipeline,
             layout,
@@ -204,7 +207,8 @@ pub fn draw(world: &mut WorldDrawn<'_>) {
         return;
     }
     let mut guard = lock(&RENDERER);
-    if guard.as_ref().is_none_or(|r| r.format != world.color_format) {
+    let usable = |r: &Renderer| r.format == world.color_format && r.device == *world.device;
+    if !guard.as_ref().is_some_and(usable) {
         *guard = Some(Renderer::new(world.device, world.color_format));
     }
     let Some(renderer) = guard.as_mut() else {

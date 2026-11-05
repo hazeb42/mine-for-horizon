@@ -262,6 +262,30 @@ pub fn decode_ready(data: &[u8]) -> Option<(u32, u32)> {
     Some((u32::from_le_bytes([a, b, c, d]), u32::from_le_bytes([e, f, g, h])))
 }
 
+/// Additionne les pas de molette : un pavé tactile en envoie des fractions, et chaque événement
+/// ne doit pas changer de forme.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Wheel {
+    sum: f32,
+}
+
+impl Wheel {
+    pub const fn new() -> Self {
+        Wheel { sum: 0.0 }
+    }
+
+    /// Les pas entiers atteints, dans le sens de `steps`. Changer de sens oublie le reste.
+    pub fn push(&mut self, steps: f32) -> i32 {
+        if self.sum * steps < 0.0 {
+            self.sum = 0.0;
+        }
+        self.sum += steps;
+        let whole = self.sum.trunc();
+        self.sum -= whole;
+        whole as i32
+    }
+}
+
 /// Si l'outil doit s'arrêter avant un bloc supplémentaire. Le facteur 2 réserve l'usure du bloc
 /// visé, qui casse après les autres.
 pub fn tool_must_stop(max_damage: u32, damage: u32, per_block: u32) -> bool {
