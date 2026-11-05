@@ -50,11 +50,15 @@ def count(x1, y1, z1, x2, y2, z2) -> dict:
 
 def reset_arena(mode="survival") -> None:
     """Une arène vide à y = 200, le joueur au-dessus du sol, touche relâchée."""
+    if ctl_json("state")["screen"] == "dead":
+        ctl("respawn")
+        ctl("wait", 5)
     ctl("release")
     ctl("key", KEY, "up")
     ctl("command", "gamerule send_command_feedback false")
     ctl("command", "gamemode creative")
-    ctl("command", "difficulty normal")  # en paisible, la faim ne baisse jamais
+    ctl("command", "difficulty peaceful")  # pas de monstres pendant les scénarios
+    ctl("time", 6000)
     ctl("tp", 20.5, 202, 10.5)
     ctl("wait-ready")
     ctl("fill", 0, 200, 0, 40, 232, 40, "air")
@@ -220,6 +224,7 @@ def fatigue():
     try:
         reset_arena()
         hold(PICK)
+        ctl("command", "difficulty normal")  # en paisible, la faim ne baisse jamais
         config.write_text('{"fatigue_per_block":2}')
         key_down()
         set_shape("Free")
@@ -492,6 +497,36 @@ def hud_text():
     ctl("look-at", "block", 22, 203, 14, "north")
     ctl("wait", 3)
     shot("hud_off")
+
+
+@scenario
+def preview_screens():
+    """Claude lit les captures : `E2E_SHOT` les préfixe (une série sans pack, une avec Wisdom)."""
+    prefix = os.environ.get("E2E_SHOT", "nopack")
+    reset_arena()
+    hold(PICK)
+    # a : un tunnel dans un mur, seule la face avant se voit.
+    ctl("fill", 15, 201, 14, 25, 207, 24, "minecraft:stone")
+    key_down()
+    set_shape("Tunnel3x3")
+    ctl("look-at", "block", 20, 203, 14, "north")
+    ctl("wait", 4)
+    shot(f"{prefix}_a_on")
+    ctl("key", KEY, "up")
+    ctl("wait", 4)
+    shot(f"{prefix}_a_off")
+    # b : un filon suspendu, avec un pilier devant une partie des contours.
+    ctl("fill", 15, 201, 14, 25, 207, 24, "minecraft:air")
+    ctl("fill", 18, 203, 15, 24, 205, 16, "minecraft:iron_ore")
+    ctl("fill", 22, 201, 13, 22, 207, 13, "minecraft:stone")
+    ctl("tp", 20.5, 201, 11.5)
+    key_down()
+    set_shape("Free")
+    ctl("look-at", "block", 20, 203, 15, "north")
+    ctl("wait", 4)
+    shot(f"{prefix}_b_on")
+    ctl("key", KEY, "up")
+    ctl("wait", 3)
 
 
 def main() -> int:

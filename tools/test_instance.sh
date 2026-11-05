@@ -42,6 +42,8 @@ play)
     rm -f "$E2E_HOME/.shape"
     cp "$GAME/shaderpacks/$PACK" "$GAME/shaderpacks/$PACK.txt" "$E2E_HOME/shaderpacks/" 2>/dev/null || true
     [ -e "$E2E_HOME/horizon-graphics.txt" ] || cp "$GAME/horizon-graphics.txt" "$E2E_HOME/"
+    # E2E_SHADER : l'id du pack à activer, vide pour aucun.
+    sed -i "s/^pickedShaderPack:.*/pickedShaderPack:${E2E_SHADER:-}/" "$E2E_HOME/horizon-graphics.txt"
     HORIZON_HOME=$E2E_HOME HORIZON_NO_AUDIO=1 HORIZON_TELEMETRY_URL=off \
         HORIZON_API_DISCOVERY=http://127.0.0.1:9/ \
         "$V/horizon-ctl" --socket "$E2E_HOME/c.sock" launch --world arene --creative --wait \

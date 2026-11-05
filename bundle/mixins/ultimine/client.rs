@@ -38,6 +38,17 @@ static CLIENT: Mutex<Client> = Mutex::new(Client {
     label: None,
 });
 
+/// Les contours à dessiner. Le rendu tourne sur un autre fil et dans un autre crate.
+fn publish_outline(blocks: &[Pos]) {
+    use horizon_client_render::gfx::native_render::ultimine_preview as preview;
+    preview::publish(
+        engine::silhouette(blocks)
+            .into_iter()
+            .map(|engine::Edge(a, b)| (a, b))
+            .collect(),
+    );
+}
+
 /// Le dernier calcul du client, `None` si le mod est inactif ou si le bloc visé n'est pas valide.
 pub(super) fn ultimine_client_plan() -> Option<Vec<Pos>> {
     client(|c| c.plan.clone())
@@ -94,6 +105,7 @@ impl Game<'_> {
     fn ultimine_update_plan(&mut self) {
         let ready = client(|c| c.ready);
         let Some((max_blocks, max_depth)) = ready.filter(|_| self.ultimine_active()) else {
+            publish_outline(&[]);
             client(|c| {
                 c.plan = None;
                 c.label = None;
@@ -124,6 +136,7 @@ impl Game<'_> {
                 engine::plan(&view, &request, &config)
             });
         let label = engine::blocks_label(shape, plan.as_ref().map(Vec::len));
+        publish_outline(plan.as_deref().unwrap_or_default());
         client(|c| {
             c.plan = plan;
             c.label = Some(label);
