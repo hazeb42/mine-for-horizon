@@ -52,6 +52,7 @@ def reset_arena(mode="survival") -> None:
     """Une arène vide à y = 200, le joueur au-dessus du sol, touche relâchée."""
     ctl("release")
     ctl("key", KEY, "up")
+    ctl("command", "gamerule send_command_feedback false")
     ctl("command", "gamemode creative")
     ctl("command", "difficulty normal")  # en paisible, la faim ne baisse jamais
     ctl("tp", 20.5, 202, 10.5)
@@ -458,6 +459,39 @@ def tunnel_into_lava():
 def key_up_shape_free() -> None:
     set_shape("Free")
     ctl("key", KEY, "up")
+
+
+# --- Texte et aperçu : Claude lit les captures écrites dans E2E_HOME/shots ------------------
+
+
+SHOTS = E2E_HOME / "shots"
+
+
+def shot(name: str) -> None:
+    SHOTS.mkdir(exist_ok=True)
+    ctl("screenshot", SHOTS / f"{name}.png")
+    ctl("wait", 2)
+
+
+@scenario
+def hud_text():
+    reset_arena()
+    hold(PICK)
+    ctl("fill", 15, 201, 14, 25, 207, 20, "minecraft:stone")
+    key_down()
+    set_shape("Square3x3")
+    ctl("look-at", "block", 20, 203, 14, "north")
+    ctl("wait", 4)
+    shot("hud_on")
+    mine(20, 203, 14)
+    left = count(15, 201, 14, 25, 207, 20).get("stone")
+    check(left == 11 * 7 * 7 - 9, f"il reste {left} blocs : la capture doit annoncer 9 blocs")
+    set_shape("Free")
+    ctl("key", KEY, "up")
+    ctl("wait", 3)
+    ctl("look-at", "block", 22, 203, 14, "north")
+    ctl("wait", 3)
+    shot("hud_off")
 
 
 def main() -> int:

@@ -138,3 +138,13 @@ bindings = [
   { name = "at", ty = "[f64;3]", value = "at" },
   { name = "value", ty = "u32", value = "value" },
 ]
+
+[[injection]]
+id = "hud"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_hud"
+helper = "hook_hud.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "batch", ty = "&mut horizon_client::hud::HudBatch", value = "&mut *batch" },
+]

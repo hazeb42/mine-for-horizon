@@ -1,7 +1,8 @@
 // La moitié client d'Ultimine : la touche, la molette, l'état envoyé au serveur. Injecté comme
 // `crate::game::ultimine_client`. Ne fait rien sur le `Game` d'un serveur.
 use super::Game;
-use super::ultimine::{self as engine, ClientState, Dir, Shape};
+use super::ultimine::{self as engine, BlockView, ClientState, Config, Dir, Pos, Request, Shape};
+use super::ultimine_view::GameView;
 use std::sync::Mutex;
 
 /// Tant que le joueur est actif, l'état repart à cet intervalle : le serveur le considère
@@ -19,6 +20,10 @@ struct Client {
     /// Les limites du serveur (`max_blocks`, `max_depth`). `None` tant qu'il n'a pas répondu.
     ready: Option<(u32, u32)>,
     told_ready: bool,
+    /// Le dernier calcul : les blocs, s'ils sont valides, et rien tant que le mod est inactif.
+    plan: Option<Vec<Pos>>,
+    /// Le texte à afficher, `None` tant que le mod est inactif ou sans réponse du serveur.
+    label: Option<String>,
 }
 
 static CLIENT: Mutex<Client> = Mutex::new(Client {
@@ -29,7 +34,14 @@ static CLIENT: Mutex<Client> = Mutex::new(Client {
     ticks_since_sent: 0,
     ready: None,
     told_ready: false,
+    plan: None,
+    label: None,
 });
+
+/// Le dernier calcul du client, `None` si le mod est inactif ou si le bloc visé n'est pas valide.
+pub(super) fn ultimine_client_plan() -> Option<Vec<Pos>> {
+    client(|c| c.plan.clone())
+}
 
 fn client<T>(run: impl FnOnce(&mut Client) -> T) -> T {
     let mut client = CLIENT
@@ -74,7 +86,58 @@ impl Game<'_> {
     pub(super) fn ultimine_client_tick(&mut self) {
         if self.native_window() {
             self.ultimine_send_state();
+            self.ultimine_update_plan();
         }
+    }
+
+    /// Calcule ce qu'un minage casserait maintenant, avec les limites du serveur.
+    fn ultimine_update_plan(&mut self) {
+        let ready = client(|c| c.ready);
+        let Some((max_blocks, max_depth)) = ready.filter(|_| self.ultimine_active()) else {
+            client(|c| {
+                c.plan = None;
+                c.label = None;
+            });
+            return;
+        };
+        let shape = client(|c| c.shape);
+        let config = Config {
+            max_blocks,
+            max_depth,
+            ..Config::default()
+        };
+        let (face, facing) = self.ultimine_aim();
+        let feet_y = self.player.as_ref().map(|p| p.position.y.floor() as i32);
+        let view = GameView { game: &*self };
+        let plan = self
+            .ultimine_hit()
+            .zip(feet_y)
+            .filter(|(hit, _)| view.block(hit.pos).is_some_and(|b| b.selectable))
+            .map(|(hit, feet_y)| {
+                let request = Request {
+                    origin: hit.pos,
+                    face,
+                    facing,
+                    feet_y,
+                    shape,
+                };
+                engine::plan(&view, &request, &config)
+            });
+        let label = engine::blocks_label(shape, plan.as_ref().map(Vec::len));
+        client(|c| {
+            c.plan = plan;
+            c.label = Some(label);
+        });
+    }
+
+    /// Le texte, centré sous le viseur.
+    pub(super) fn ultimine_hud(&mut self, batch: &mut horizon_client::hud::HudBatch) {
+        let Some(label) = client(|c| c.label.clone()) else {
+            return;
+        };
+        let (width, height) = self.gui_size();
+        let x = (width - self.native_text_width(&label)) / 2.0;
+        self.native_text(batch, &label, [x, height / 2.0 + 12.0], 0x00FF_FFFF, true);
     }
 
     pub(super) fn ultimine_from_server(&mut self, channel: &str, data: &[u8]) {
@@ -87,6 +150,8 @@ impl Game<'_> {
         client(|c| {
             if max_blocks == 0 {
                 c.ready = None;
+                c.plan = None;
+                c.label = None;
                 return;
             }
             c.ready = Some((max_blocks, max_depth));
@@ -102,6 +167,8 @@ impl Game<'_> {
             client(|c| {
                 c.ready = None;
                 c.last_sent = None;
+                c.plan = None;
+                c.label = None;
             });
         }
     }
