@@ -49,7 +49,13 @@ play)
 stop)
     V=$(version_dir)
     HORIZON_HOME=$E2E_HOME "$V/horizon-ctl" --socket "$E2E_HOME/c.sock" quit || true
-    while pgrep -f "$E2E_HOME" > /dev/null; do sleep 1; done
+    # Le chemin du binaire de cette version seulement : jamais le jeu du joueur, ni ce script.
+    for _ in $(seq 1 60); do
+        pgrep -f "^$V/horizon-client" > /dev/null || exit 0
+        sleep 1
+    done
+    echo "le jeu de test ne s'est pas arrêté" >&2
+    exit 1
     ;;
 *)
     echo "usage : $0 setup | build [profil] | play | stop" >&2

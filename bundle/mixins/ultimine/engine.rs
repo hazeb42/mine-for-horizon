@@ -13,6 +13,16 @@ pub const DEFAULT_KEY: &str = "key.keyboard.grave.accent";
 pub const CHANNEL_STATE: &str = "ultimine:state";
 pub const CHANNEL_READY: &str = "ultimine:ready";
 
+/// `config/ultimine.json` tel qu'il est créé s'il manque.
+pub const DEFAULT_CONFIG_JSON: &str = r#"{
+  "max_blocks": 64,
+  "max_depth": 32,
+  "fatigue_per_block": 0.1,
+  "protect_tool": true,
+  "gather_drops": true
+}
+"#;
+
 /// Ce que le jeu ajoute déjà à la fatigue pour chaque bloc récolté.
 const GAME_FATIGUE: f32 = 0.005;
 

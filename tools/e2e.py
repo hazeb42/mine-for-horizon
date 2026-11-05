@@ -61,6 +61,7 @@ def reset_arena(mode="survival") -> None:
     ctl("command", "kill @e[type=experience_orb]")
     ctl("tp", 20.5, 201, 10.5)
     ctl("look", 0, 0)
+    ctl("command", "effect give @s minecraft:instant_health 1 10")
     ctl("command", f"gamemode {mode}")
     ctl("wait", 2)
 
@@ -79,6 +80,18 @@ def arena_and_mod_listed():
     check(len(ids) == 8 and "ultimine" in ids and "veinminer" not in ids, f"mods construits : {ids}")
     log = ctl("logs", "--lines", 400)
     check("panic" not in log.lower(), "panic dans le log")
+
+
+@scenario
+def handshake():
+    reset_arena()
+    config = E2E_HOME / "config" / "ultimine.json"
+    ctl("key", KEY, "down")
+    ctl("wait", 5)
+    ctl("key", KEY, "up")
+    log = ctl("logs", "--lines", 400)
+    check("ultimine: serveur prêt (max_blocks=64, max_depth=32)" in log, "le serveur n'a pas répondu")
+    check(json.loads(config.read_text())["max_blocks"] == 64, "config/ultimine.json absent ou faux")
 
 
 def main() -> int:

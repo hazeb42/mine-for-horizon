@@ -200,3 +200,8 @@ fn labels() {
     assert_eq!(blocks_label(Shape::Free, Some(1)), "Libre · 1 bloc");
     assert_eq!(blocks_label(Shape::StairsUp, None), "Escalier montant");
 }
+
+#[test]
+fn default_config_file_is_the_defaults() {
+    assert_eq!(Config::from_json(DEFAULT_CONFIG_JSON).unwrap(), Config::default());
+}
