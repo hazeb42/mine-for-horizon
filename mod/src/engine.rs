@@ -1,17 +1,18 @@
-// Le moteur d'Ultimine : les formes, la configuration et les messages. Il n'importe rien du
-// jeu, pour se tester seul (tests/engine). Injecté comme `crate::game::ultimine`.
+// Le moteur d'Ultimine : les formes, la configuration, les messages et la règle du bon outil. Il
+// n'importe rien du jeu, pour se tester seul (tests/engine). Son `serde_json` vient de la racine
+// du crate : celui du SDK dans le mod, celui de crates.io dans les tests.
 
+use crate::serde_json;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
 pub const ID: &str = "ultimine";
-pub const VERSION: &str = "0.1.0";
-pub const DESCRIPTION: &str = "Mine plusieurs blocs d'un coup en maintenant une touche.";
 pub const CONFIG_FILE: &str = "ultimine.json";
 pub const KEY: &str = "activate";
-pub const KEY_LABEL: &str = "Activer";
 pub const DEFAULT_KEY: &str = "key.keyboard.grave.accent";
 pub const CHANNEL_STATE: &str = "ultimine:state";
 pub const CHANNEL_READY: &str = "ultimine:ready";
+/// La version du protocole des deux messages.
+pub const PROTOCOL: &str = "1";
 
 /// `config/ultimine.json` tel qu'il est créé s'il manque.
 pub const DEFAULT_CONFIG_JSON: &str = r#"{
@@ -247,21 +248,6 @@ impl ClientState {
     }
 }
 
-/// `CHANNEL_READY` : les limites du serveur, `max_blocks = 0` si sa configuration est invalide.
-pub fn encode_ready(config: Option<&Config>) -> [u8; 8] {
-    let (blocks, depth) = config.map_or((0, 0), |c| (c.max_blocks, c.max_depth));
-    let mut out = [0; 8];
-    out[..4].copy_from_slice(&blocks.to_le_bytes());
-    out[4..].copy_from_slice(&depth.to_le_bytes());
-    out
-}
-
-pub fn decode_ready(data: &[u8]) -> Option<(u32, u32)> {
-    let bytes: &[u8; 8] = data.try_into().ok()?;
-    let [a, b, c, d, e, f, g, h] = *bytes;
-    Some((u32::from_le_bytes([a, b, c, d]), u32::from_le_bytes([e, f, g, h])))
-}
-
 /// Additionne les pas de molette : un pavé tactile en envoie des fractions, et chaque événement
 /// ne doit pas changer de forme.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -290,6 +276,32 @@ impl Wheel {
 /// visé, qui casse après les autres.
 pub fn tool_must_stop(max_damage: u32, damage: u32, per_block: u32) -> bool {
     max_damage > 0 && per_block > 0 && max_damage.saturating_sub(damage) <= per_block.saturating_mul(2)
+}
+
+/// Une règle du composant `minecraft:tool` : les blocs visés (un id ou un `#tag`) et, si la règle le
+/// dit, si l'outil est le bon pour le butin.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ToolRule {
+    pub blocks: Vec<String>,
+    pub correct_for_drops: Option<bool>,
+}
+
+/// `Tool.isCorrectForDrops` de vanilla : la première règle qui vise le bloc et qui dit quelque chose
+/// du butin décide, sinon l'outil n'est pas le bon.
+pub fn correct_for_drops(rules: &[ToolRule], targets: impl Fn(&str) -> bool) -> bool {
+    rules
+        .iter()
+        .find_map(|rule| {
+            let decides = rule.correct_for_drops?;
+            rule.blocks.iter().any(|b| targets(b)).then_some(decides)
+        })
+        .unwrap_or(false)
+}
+
+/// `Player.hasCorrectToolForDrops`. L'API ne dit pas si un bloc demande le bon outil
+/// (`requiresCorrectToolForDrops`) : `needs_tool` vient d'un tag, voir `view.rs`.
+pub fn harvestable(creative: bool, needs_tool: bool, correct_tool: bool) -> bool {
+    creative || !needs_tool || correct_tool
 }
 
 /// La fatigue à ajouter à celle que le jeu compte déjà pour un bloc récolté.

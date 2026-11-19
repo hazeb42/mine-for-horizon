@@ -157,19 +157,6 @@ fn state_rejects_bad_bytes() {
 }
 
 #[test]
-fn ready_round_trip() {
-    let c = Config {
-        max_blocks: 100,
-        max_depth: 12,
-        ..Config::default()
-    };
-    assert_eq!(decode_ready(&encode_ready(Some(&c))), Some((100, 12)));
-    assert_eq!(decode_ready(&encode_ready(None)), Some((0, 0)));
-    assert_eq!(decode_ready(&[0; 7]), None);
-    assert_eq!(decode_ready(&[0; 9]), None);
-}
-
-#[test]
 fn tool_protection_reserves_the_target() {
     assert!(!tool_must_stop(250, 245, 1)); // reste 5
     assert!(!tool_must_stop(250, 247, 1)); // reste 3
@@ -225,4 +212,47 @@ fn wheel_forgets_when_the_direction_changes() {
     assert_eq!(wheel.push(-0.5), 0);
     assert_eq!(wheel.push(-0.5), -1);
     assert_eq!(wheel.push(0.0), 0);
+}
+
+fn rule(blocks: &[&str], correct: Option<bool>) -> ToolRule {
+    ToolRule {
+        blocks: blocks.iter().map(|b| (*b).to_owned()).collect(),
+        correct_for_drops: correct,
+    }
+}
+
+/// Une pioche en fer de vanilla : d'abord les blocs trop durs pour elle, puis tout ce qui se mine à la pioche.
+fn iron_pickaxe() -> Vec<ToolRule> {
+    vec![
+        rule(&["#minecraft:incorrect_for_iron_tool"], Some(false)),
+        rule(&["#minecraft:mineable/pickaxe"], Some(true)),
+    ]
+}
+
+#[test]
+fn le_bon_outil_suit_la_premiere_regle_qui_decide() {
+    let stone = |b: &str| b == "#minecraft:mineable/pickaxe" || b == "minecraft:stone";
+    let obsidian = |b: &str| b == "#minecraft:mineable/pickaxe" || b == "#minecraft:incorrect_for_iron_tool";
+    let dirt = |b: &str| b == "minecraft:dirt";
+    assert!(correct_for_drops(&iron_pickaxe(), stone));
+    assert!(!correct_for_drops(&iron_pickaxe(), obsidian));
+    assert!(!correct_for_drops(&iron_pickaxe(), dirt));
+    assert!(!correct_for_drops(&[], stone));
+}
+
+#[test]
+fn une_regle_sans_avis_sur_le_butin_ne_decide_pas() {
+    let rules = vec![
+        rule(&["minecraft:cobweb"], None),
+        rule(&["minecraft:cobweb"], Some(true)),
+    ];
+    assert!(correct_for_drops(&rules, |b| b == "minecraft:cobweb"));
+}
+
+#[test]
+fn recoltable_en_creatif_sans_outil_ou_avec_le_bon() {
+    assert!(harvestable(true, true, false));
+    assert!(harvestable(false, false, false));
+    assert!(harvestable(false, true, true));
+    assert!(!harvestable(false, true, false));
 }

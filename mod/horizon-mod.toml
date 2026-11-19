@@ -1,0 +1,14 @@
+id = "ultimine"
+name = "Ultimine"
+version = "0.2.0"
+description = "Mine plusieurs blocs d'un coup en maintenant une touche."
+authors = []
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+# La nightly du 19 novembre 2026 et son horizon-mixins (crates/horizon-mod-package/src/mixins_tool.rs).
+[native]
+game = "26.3"
+horizon = "f00125f61f794aaa3d4e950d301f353b35b6ee3d"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

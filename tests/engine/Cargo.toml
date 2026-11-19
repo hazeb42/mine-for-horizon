@@ -6,7 +6,7 @@ publish = false
 
 [lib]
 name = "engine"
-path = "../../bundle/mixins/ultimine/engine.rs"
+path = "lib.rs"
 
 [dependencies]
 serde_json = "1"

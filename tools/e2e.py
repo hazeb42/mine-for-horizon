@@ -6,21 +6,12 @@ import pathlib
 import subprocess
 import sys
 
-HOME = pathlib.Path.home()
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 E2E_HOME = pathlib.Path(os.environ["E2E_HOME"])
-DATA = HOME / ".local/share/horizon-launcher"
-INSTANCE = "ultimine-test"
+# La copie du jeu que lance tools/test_instance.sh play.
+VERSION = E2E_HOME / "horizon"
 KEY = "key.keyboard.grave.accent"
 SCENARIOS = {}
-
-
-def version_dir() -> pathlib.Path:
-    instances = json.loads((DATA / "instances.json").read_text())["instances"]
-    return DATA / "versions" / instances[INSTANCE]["version"]
-
-
-VERSION = version_dir()
 
 
 def ctl(*args) -> str:
@@ -84,23 +75,23 @@ def scenario(function):
 def arena_and_mod_listed():
     reset_arena()
     check(count(0, 200, 0, 40, 200, 40).get("stone") == 41 * 41, "le sol de l'arène n'est pas complet")
-    mods = json.loads((VERSION / "native-mods.json").read_text())["mods"]
-    ids = [m["id"] for m in mods]
-    check(len(ids) == 8 and "ultimine" in ids and "veinminer" not in ids, f"mods construits : {ids}")
     log = ctl("logs", "--lines", 400)
+    check("wasm mods loaded (1)" in log, "dist/ultimine.hmod n'est pas chargé")
     check("panic" not in log.lower(), "panic dans le log")
 
 
 @scenario
 def handshake():
+    """Le serveur lit sa configuration quand l'état actif d'un joueur lui arrive : le fichier créé
+    prouve que le message est passé. Le texte à l'écran, qui attend la réponse, est vu dans hud_text."""
     reset_arena()
     config = E2E_HOME / "config" / "ultimine.json"
+    config.unlink(missing_ok=True)
     ctl("key", KEY, "down")
     ctl("wait", 5)
     ctl("key", KEY, "up")
-    log = ctl("logs", "--lines", 400)
-    check("ultimine: serveur prêt (max_blocks=64, max_depth=32)" in log, "le serveur n'a pas répondu")
-    check(json.loads(config.read_text())["max_blocks"] == 64, "config/ultimine.json absent ou faux")
+    check(config.exists(), "config/ultimine.json absent : le serveur n'a pas reçu l'état")
+    check(json.loads(config.read_text())["max_blocks"] == 64, "config/ultimine.json faux")
 
 
 # --- Aides pour le minage -------------------------------------------------------------------
@@ -366,7 +357,7 @@ def bad_config():
         mine(20, 202, 14)
         left = count(20, 202, 14, 20, 202, 28).get("stone")
         check(left == 14, f"config invalide : il reste {left} blocs, attendu 14")
-        check("ultimine désactivé" in ctl("logs", "--lines", 3000), "pas de message dans le log")
+        check("Ultimine désactivé" in ctl("chat-log", 20), "pas de message dans le chat")
     finally:
         config.write_text(good)
         ctl("key", KEY, "up")
