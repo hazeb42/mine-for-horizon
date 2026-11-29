@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scénarios en jeu d'Ultimine : python3 tools/e2e.py [noms...]. Le jeu de test doit tourner."""
+"""Scénarios en jeu de Mine for Horizon : python3 tools/e2e.py [noms...]. Le jeu de test doit tourner."""
 import json
 import os
 import pathlib
@@ -76,7 +76,7 @@ def arena_and_mod_listed():
     reset_arena()
     check(count(0, 200, 0, 40, 200, 40).get("stone") == 41 * 41, "le sol de l'arène n'est pas complet")
     log = ctl("logs", "--lines", 400)
-    check("wasm mods loaded (1)" in log, "dist/ultimine.hmod n'est pas chargé")
+    check("wasm mods loaded (1)" in log, "dist/mine_for_horizon.hmod n'est pas chargé")
     check("panic" not in log.lower(), "panic dans le log")
 
 
@@ -85,13 +85,13 @@ def handshake():
     """Le serveur lit sa configuration quand l'état actif d'un joueur lui arrive : le fichier créé
     prouve que le message est passé. Le texte à l'écran, qui attend la réponse, est vu dans hud_text."""
     reset_arena()
-    config = E2E_HOME / "config" / "ultimine.json"
+    config = E2E_HOME / "config" / "mine_for_horizon.json"
     config.unlink(missing_ok=True)
     ctl("key", KEY, "down")
     ctl("wait", 5)
     ctl("key", KEY, "up")
-    check(config.exists(), "config/ultimine.json absent : le serveur n'a pas reçu l'état")
-    check(json.loads(config.read_text())["max_blocks"] == 64, "config/ultimine.json faux")
+    check(config.exists(), "config/mine_for_horizon.json absent : le serveur n'a pas reçu l'état")
+    check(json.loads(config.read_text())["max_blocks"] == 64, "config/mine_for_horizon.json faux")
 
 
 # --- Aides pour le minage -------------------------------------------------------------------
@@ -210,7 +210,7 @@ def fatigue():
     # Le client ne reçoit que la faim, pas la saturation, et la fatigue plafonne à 40 d'un coup. On
     # force donc 3 fois le plafond : 20 de saturation, puis la faim. Sans le mod, ces 192 blocs
     # n'ajouteraient que 1 de fatigue. La valeur par défaut est couverte par les tests du moteur.
-    config = E2E_HOME / "config" / "ultimine.json"
+    config = E2E_HOME / "config" / "mine_for_horizon.json"
     good = config.read_text()
     try:
         reset_arena()
@@ -345,7 +345,7 @@ def creative():
 
 @scenario
 def bad_config():
-    config = E2E_HOME / "config" / "ultimine.json"
+    config = E2E_HOME / "config" / "mine_for_horizon.json"
     good = config.read_text()
     try:
         reset_arena()
@@ -357,7 +357,7 @@ def bad_config():
         mine(20, 202, 14)
         left = count(20, 202, 14, 20, 202, 28).get("stone")
         check(left == 14, f"config invalide : il reste {left} blocs, attendu 14")
-        check("Ultimine désactivé" in ctl("chat-log", 20), "pas de message dans le chat")
+        check("Mine for Horizon désactivé" in ctl("chat-log", 20), "pas de message dans le chat")
     finally:
         config.write_text(good)
         ctl("key", KEY, "up")

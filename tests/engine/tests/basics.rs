@@ -258,12 +258,29 @@ fn recoltable_en_creatif_sans_outil_ou_avec_le_bon() {
 }
 
 #[test]
-fn un_objet_de_builders_wand_se_reconnait_a_son_espace_de_noms() {
-    assert!(is_wand("builderswand:iron_wand"));
-    assert!(is_wand("builderswand:unbreakable_wand"));
-    assert!(!is_wand("minecraft:iron_pickaxe"));
-    assert!(!is_wand("minecraft:stick"));
-    assert!(!is_wand("builderswandx:iron_wand"));
-    assert!(!is_wand("builderswand"));
-    assert!(!is_wand(""));
+fn une_baguette_de_wands_for_horizon_se_reconnait_a_son_espace_de_noms() {
+    assert!(wand_in_hand("wands_for_horizon:diamond_wand"));
+    assert!(wand_in_hand("wands_for_horizon:stone_wand"));
+    assert!(wand_in_hand("wands_for_horizon:unbreakable_wand"));
+    assert!(!wand_in_hand("builderswand:diamond_wand"));
+    assert!(!wand_in_hand("minecraft:diamond_pickaxe"));
+    assert!(!wand_in_hand("minecraft:stick"));
+    assert!(!wand_in_hand("wands_for_horizonx:diamond_wand"));
+    assert!(!wand_in_hand("wands_for_horizon"));
+    assert!(!wand_in_hand(""));
+}
+
+#[test]
+fn le_mod_porte_l_id_et_le_fichier_de_mine_for_horizon() {
+    assert_eq!(ID, "mine_for_horizon");
+    assert_eq!(CONFIG_FILE, "config/mine_for_horizon.json");
+}
+
+#[test]
+fn la_configuration_se_lit_par_un_chemin_du_mod_depuis_le_dossier_config() {
+    // `ConfigPath` part du dossier `config/` et ne laisse au mod que `<id>.json` : un chemin qui commence par
+    // `config/` n'est pas au mod, le serveur ne pourrait ni lire ni créer le fichier.
+    assert_eq!(CONFIG_PATH, "mine_for_horizon.json");
+    assert_eq!(CONFIG_FILE, format!("config/{CONFIG_PATH}"));
+    assert!(CONFIG_PATH.starts_with(ID));
 }

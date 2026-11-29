@@ -1,4 +1,4 @@
-// La moitié client d'Ultimine : la touche, la molette, l'état envoyé au serveur, le texte sous le
+// La moitié client de Mine for Horizon : la touche, la molette, l'état envoyé au serveur, le texte sous le
 // viseur et les contours des blocs concernés.
 
 use crate::engine::{self, ClientState, Config, Dir, Edge, Pos, Request, Shape, Wheel};
@@ -60,24 +60,24 @@ fn client<T>(run: impl FnOnce(&mut Client) -> T) -> T {
 pub fn register_key(r: &mut dyn Registrar) {
     r.register_key_mapping(
         KeyRegistration::new(engine::KEY, engine::DEFAULT_KEY)
-            .label("key.ultimine.activate")
-            .category("key.categories.ultimine"),
+            .label("key.mine_for_horizon.activate")
+            .category("key.categories.mine_for_horizon"),
     );
 }
 
 /// Le joueur est en jeu, sans écran ouvert, la touche enfoncée, et il ne tient pas de baguette de
-/// Builder's Wand : les deux mods se partagent la touche, et la baguette l'emporte (sa molette change
+/// Wands for Horizon : les deux mods se partagent la touche, et la baguette l'emporte (sa molette change
 /// son mode). La molette et le minage restent alors ceux du jeu et de la baguette.
 fn key_active(host: &dyn ClientHost) -> bool {
-    host.playing() && host.is_down(engine::ID, engine::KEY) && !wand_in_hand(host)
+    host.playing() && host.is_down(engine::ID, engine::KEY) && !holds_wand(host)
 }
 
-/// Le joueur local tient en main principale un objet de Builder's Wand.
-fn wand_in_hand(host: &dyn ClientHost) -> bool {
+/// Le joueur local tient en main principale un objet de Wands for Horizon.
+fn holds_wand(host: &dyn ClientHost) -> bool {
     host.local_player()
         .and_then(|player| host.living(player.entity()))
         .and_then(|living| living.hand_item(host, Hand::Main))
-        .is_some_and(|stack| engine::is_wand(&stack.item().id(host)))
+        .is_some_and(|stack| engine::wand_in_hand(&stack.item().id(host)))
 }
 
 pub fn tick(host: &mut dyn ClientHost) {
@@ -238,7 +238,7 @@ pub fn outline(draw: &mut dyn WorldDrawContext, camera: [f64; 3]) {
     }
 }
 
-/// `ultimine:ready` : les limites du serveur.
+/// `mine_for_horizon:ready` : les limites du serveur.
 pub fn on_ready(msg: ReadyMsg, _cx: &mut dyn IPayloadContext) -> Result<(), String> {
     let max_blocks = u32::try_from(msg.max_blocks).unwrap_or(0);
     let max_depth = u32::try_from(msg.max_depth).unwrap_or(0);

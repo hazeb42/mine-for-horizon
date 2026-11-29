@@ -8,12 +8,12 @@ l'original.
 
 - **Touche :** `²` sur AZERTY (`key.keyboard.grave.accent`), modifiable dans Options > Commandes, rubrique Ultimine.
 - **Molette, touche maintenue :** Libre, Tunnel 1×2, Tunnel 3×3, Carré 3×3, Escalier montant, Escalier descendant.
-- **Avec une baguette de Builder's Wand en main principale** (objet `builderswand:…`), Ultimine ne fait rien : la touche
+- **Avec une baguette de Builder's Wand en main principale** (objet `wands_for_horizon:…`), Ultimine ne fait rien : la touche
   `²` est celle de la baguette (sa molette change son mode). Ni texte, ni contours, ni bloc de plus cassé.
 
 ## Configuration
 
-`config/ultimine.json`, dans le dossier du jeu. Il est créé au premier usage et relu sans redémarrer, à chaque appui sur la touche.
+`config/mine_for_horizon.json`, dans le dossier du jeu. Il est créé au premier usage et relu sans redémarrer, à chaque appui sur la touche.
 
 | Clé | Défaut | Valeurs |
 |---|---|---|
@@ -35,7 +35,7 @@ Depuis la version 0.2.0, le mod est au format du launcher 0.2.71 (`mod/` : `hori
 |---|---|---|
 | `engine.rs` | Formes, configuration, messages, règle du bon outil. Rien du jeu. | |
 | `view.rs` | Les blocs tels que le moteur les voit, côté client et serveur. | |
-| `net.rs` | `ultimine:state` (client → serveur) et `ultimine:ready` (serveur → client), optionnels. | `register` |
+| `net.rs` | `mine_for_horizon:state` (client → serveur) et `mine_for_horizon:ready` (serveur → client), optionnels. | `register` |
 | `server.rs` | Casse les blocs supplémentaires avec `PlayerRef::destroy_block`, regroupe leur butin. Un état de touche sans nouvelles depuis 40 ticks du serveur (2 s) ne compte plus. | `break_block`, `block_drops`, `server_tick` |
 | `client.rs` | Touche, molette, texte sous le viseur, contours. | `client_tick_post`, `mouse_scrolling`, `render_gui_post`, `render_level_stage` |
 
@@ -55,12 +55,12 @@ Le mod vise la nightly du 19 novembre 2026 (`f00125f`) et son horizon-mixins (`e
 demandent `cargo-horizon-mod`, l'outil des mods `.hmod` d'Horizon (dans `~/.local/bin`, compilé depuis la source de
 cette nightly : il n'a pas encore de binaire publié).
 
-- **En `.hmod` (le plus simple) :** `tools/hmod.sh` écrit `dist/ultimine.hmod`, un mod WebAssembly. On le glisse sur
+- **En `.hmod` (le plus simple) :** `tools/hmod.sh` écrit `dist/mine_for_horizon.hmod`, un mod WebAssembly. On le glisse sur
   la fenêtre du launcher, ou on le copie dans `horizon-mods/` de l'instance. Pas de build natif, pas d'autorisation
   de code natif : le code tourne dans le bac à sable du jeu.
 - Vérifier qu'il compile, sans rien exécuter : `tools/check.sh` (pour l'hôte et pour wasm32).
 - En mod natif, pour une instance (le jeu doit être fermé) :
-  `horizon-launcher native-build ~/horizon-ultimine/mod --instance <instance> --trust-native-code`.
+  `horizon-launcher native-build <dossier du dépôt>/mod --instance <instance> --trust-native-code`.
 
 Les deux formes portent le même id : n'en activer qu'une.
 
@@ -68,7 +68,7 @@ Pour une autre version : `cargo-horizon-mod update --horizon <commit>` dans une 
 l'API que le mod utilise, puis on reporte `horizon` (et `mixins`, le `REV` de
 `crates/horizon-mod-package/src/mixins_tool.rs` d'Horizon) dans `[native]` de `mod/horizon-mod.toml`. `tools/hmod.sh`
 reprend ce commit pour le `.hmod`. Un `.hmod` ne charge que dans une version d'Horizon dont l'API lui convient
-(`cargo-horizon-mod fits dist/ultimine.hmod`).
+(`cargo-horizon-mod fits dist/mine_for_horizon.hmod`).
 
 Veinminer doit rester désactivé : il casse les filons même sans la touche.
 
@@ -76,5 +76,5 @@ Veinminer doit rester désactivé : il casse les filons même sans la touche.
 
 - Moteur : `cargo test --manifest-path tests/engine/Cargo.toml`, avec le Rust du launcher.
 - En jeu : `tools/test_instance.sh build|play|stop`, puis `python3 tools/e2e.py`, avec `E2E_HOME` sur un dossier
-  temporaire. Le jeu de test est une copie de la version dans `E2E_HOME`, avec `dist/ultimine.hmod` : la fenêtre reste
+  temporaire. Le jeu de test est une copie de la version dans `E2E_HOME`, avec `dist/mine_for_horizon.hmod` : la fenêtre reste
   cachée, et ni le launcher ni les données du joueur ne sont touchés. Les 25 scénarios passent sur `f00125f`.

@@ -1,5 +1,5 @@
 [package]
-name = "ultimine-engine-tests"
+name = "mine-for-horizon-engine-tests"
 version = "0.0.0"
 edition = "2024"
 publish = false

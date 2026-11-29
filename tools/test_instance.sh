@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Le jeu de test d'Ultimine : build | play | stop.
+# Le jeu de test de Mine for Horizon : build | play | stop.
 # E2E_HOME est le dossier temporaire du jeu de test. Rien n'est changé dans ~/.local/share/horizon ni dans le
-# launcher : le jeu lancé est une copie de la version, dans E2E_HOME, avec dist/ultimine.hmod en --dev-mod.
+# launcher : le jeu lancé est une copie de la version, dans E2E_HOME, avec dist/mine_for_horizon.hmod en --dev-mod.
 # Depuis les leases du launcher (nightly du 19 novembre 2026), un client installé par le launcher refuse d'être
 # lancé hors de son bouton Jouer, d'où la copie (1 Go, faite une fois par dossier de test).
 set -euo pipefail
@@ -9,8 +9,9 @@ set -euo pipefail
 : "${E2E_HOME:?E2E_HOME doit pointer vers un dossier temporaire}"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 GAME=$HOME/.local/share/horizon
-# La version que vise mod/horizon-mod.toml.
-BASE=nightly-2026-11-19-f00125f
+# La version du joueur, celle où le mod est testé. Le mod est construit avec le SDK du 19 novembre (f00125f), que
+# cette version charge aussi (voir [native] de mod/horizon-mod.toml).
+BASE=nightly-2026-11-22-f1bb66f
 INSTALLED=$HOME/.local/share/horizon-launcher/versions/$BASE
 V=$E2E_HOME/horizon
 PACK=wisdom_horizon_lite_sans_brouillard-1.3.7.hshader
@@ -32,7 +33,7 @@ play)
         HORIZON_API_DISCOVERY=http://127.0.0.1:9/ \
         "$V/horizon-ctl" --socket "$E2E_HOME/c.sock" launch --world arene --creative --wait \
         --game "$V/horizon-client" --offscreen --resources "$V/.local/horizon-client/26.3" --radius 6 \
-        --dev-mod "$ROOT/dist/ultimine.hmod"
+        --dev-mod "$ROOT/dist/mine_for_horizon.hmod"
     ;;
 stop)
     HORIZON_HOME=$E2E_HOME "$V/horizon-ctl" --socket "$E2E_HOME/c.sock" quit || true

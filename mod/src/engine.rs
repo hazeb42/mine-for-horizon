@@ -1,26 +1,31 @@
-// Le moteur d'Ultimine : les formes, la configuration, les messages et la règle du bon outil. Il
+// Le moteur de Mine for Horizon : les formes, la configuration, les messages et la règle du bon outil. Il
 // n'importe rien du jeu, pour se tester seul (tests/engine). Son `serde_json` vient de la racine
 // du crate : celui du SDK dans le mod, celui de crates.io dans les tests.
 
 use crate::serde_json;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
-pub const ID: &str = "ultimine";
-pub const CONFIG_FILE: &str = "ultimine.json";
+pub const ID: &str = "mine_for_horizon";
+/// Le fichier de configuration, depuis le dossier du jeu : ce que le joueur ouvre, et ce que les messages citent.
+pub const CONFIG_FILE: &str = "config/mine_for_horizon.json";
+/// Le même fichier pour `ConfigPath` : l'API des fichiers part déjà du dossier `config/`, et ne laisse au mod que
+/// `<id>.json` et ce qui est sous `<id>/`. Avec `CONFIG_FILE` (préfixe `config/`), le fichier n'est jamais créé.
+pub const CONFIG_PATH: &str = "mine_for_horizon.json";
 pub const KEY: &str = "activate";
 pub const DEFAULT_KEY: &str = "key.keyboard.grave.accent";
-pub const CHANNEL_STATE: &str = "ultimine:state";
-pub const CHANNEL_READY: &str = "ultimine:ready";
+pub const CHANNEL_STATE: &str = "mine_for_horizon:state";
+pub const CHANNEL_READY: &str = "mine_for_horizon:ready";
 /// La version du protocole des deux messages.
 pub const PROTOCOL: &str = "1";
 
-/// Les objets de Builder's Wand ont un id `builderswand:…`, et ce sont tous des baguettes. Le mod partage avec elles sa
-/// touche (`²` par défaut) : avec une baguette en main principale, la touche est à la baguette et Ultimine ne fait rien.
-pub fn is_wand(item_id: &str) -> bool {
-    item_id.starts_with("builderswand:")
+/// Les objets de Wands for Horizon ont un id `wands_for_horizon:…`, et ce sont tous des baguettes. Le mod partage avec
+/// elles sa touche (`²` par défaut) : avec une baguette en main principale, la touche est à la baguette et Mine for
+/// Horizon ne fait rien.
+pub fn wand_in_hand(item_id: &str) -> bool {
+    item_id.starts_with("wands_for_horizon:")
 }
 
-/// `config/ultimine.json` tel qu'il est créé s'il manque.
+/// `config/mine_for_horizon.json` tel qu'il est créé s'il manque.
 pub const DEFAULT_CONFIG_JSON: &str = r#"{
   "max_blocks": 64,
   "max_depth": 32,

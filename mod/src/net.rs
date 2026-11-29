@@ -1,5 +1,5 @@
-// Les deux messages d'Ultimine. Le client dit au serveur s'il est actif, avec sa forme et son
-// regard (`ultimine:state`) ; le serveur répond avec ses limites (`ultimine:ready`). Les deux sont
+// Les deux messages de Mine for Horizon. Le client dit au serveur s'il est actif, avec sa forme et son
+// regard (`mine_for_horizon:state`) ; le serveur répond avec ses limites (`mine_for_horizon:ready`). Les deux sont
 // optionnels : sur un serveur sans le mod, la connexion marche et le mod ne fait rien.
 
 use crate::engine::{self, ClientState};

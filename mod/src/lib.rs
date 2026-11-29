@@ -1,6 +1,6 @@
-//! Ultimine pour Horizon : maintenir une touche, voir les blocs concernés, changer de forme à la
-//! molette, puis miner un bloc pour casser les autres. Réécrit à partir du comportement
-//! d'Ultimine, sans son code, sur l'API publique d'Horizon.
+//! Mine for Horizon : maintenir une touche, voir les blocs concernés, changer de forme à la
+//! molette, puis miner un bloc pour casser les autres. Réécrit à partir du comportement d'un mod de
+//! minage groupé de Minecraft, sans son code, sur l'API publique d'Horizon (crédit dans le README).
 //!
 //! - `engine.rs` : les formes, la configuration et les messages, sans rien du jeu (tests/engine).
 //! - `view.rs` : les blocs du jeu tels que le moteur les voit, côté client et côté serveur.
@@ -11,7 +11,7 @@
 /// Un diagnostic sur la sortie d'erreur du jeu. Le SDK ne passe pas de journal aux mods, et le
 /// `log` de crates.io serait une autre copie du crate, sans logger branché.
 macro_rules! diag {
-    ($($arg:tt)*) => { eprintln!("ultimine: {}", format_args!($($arg)*)) };
+    ($($arg:tt)*) => { eprintln!("mine_for_horizon: {}", format_args!($($arg)*)) };
 }
 
 mod client;
@@ -30,10 +30,10 @@ use mod_api::{
 };
 
 #[derive(Default)]
-struct Ultimine;
+struct MineForHorizon;
 
 #[mod_api::horizon_mod]
-impl Hooks for Ultimine {
+impl Hooks for MineForHorizon {
     /// La touche (Options > Commandes) et les deux messages.
     fn register(&self, r: &mut dyn Registrar, _cx: &RegistrationContext) {
         client::register_key(r);

@@ -1,4 +1,4 @@
-// La moitié serveur d'Ultimine : l'état de chaque joueur, la configuration, la casse des blocs
+// La moitié serveur de Mine for Horizon : l'état de chaque joueur, la configuration, la casse des blocs
 // supplémentaires et leur butin regroupé au bloc visé (spec §3.4).
 
 use crate::engine::{self, BlockView, ClientState, Config, Pos, Request};
@@ -58,7 +58,7 @@ fn server<T>(run: impl FnOnce(&mut Server) -> T) -> T {
     run(guard.get_or_insert_with(Server::default))
 }
 
-/// `ultimine:state` : l'état d'un joueur. Quand il devient actif, le serveur relit sa configuration
+/// `mine_for_horizon:state` : l'état d'un joueur. Quand il devient actif, le serveur relit sa configuration
 /// et lui répond avec ses limites.
 pub fn on_state(msg: StateMsg, cx: &mut dyn IPayloadContext) -> Result<(), String> {
     let player = cx.player().map_err(|e| format!("{e:?}"))?;
@@ -85,7 +85,7 @@ pub fn on_state(msg: StateMsg, cx: &mut dyn IPayloadContext) -> Result<(), Strin
         reload_config(host);
         let config = server(|s| s.config.clone());
         if let Some(Err(e)) = &config {
-            let line = format!("Ultimine désactivé : {e} ({})", engine::CONFIG_FILE);
+            let line = format!("Mine for Horizon désactivé : {e} ({})", engine::CONFIG_FILE);
             let _ = player.tell(host, Text::literal(line));
         }
         net::send_ready(host, player, config.and_then(Result::ok).as_ref());
@@ -93,11 +93,11 @@ pub fn on_state(msg: StateMsg, cx: &mut dyn IPayloadContext) -> Result<(), Strin
     Ok(())
 }
 
-/// Relit `config/ultimine.json` s'il a changé, et le crée s'il manque. Une erreur désactive le mod
+/// Relit `config/mine_for_horizon.json` s'il a changé, et le crée s'il manque. Une erreur désactive le mod
 /// et s'écrit dans le log.
 fn reload_config(host: &dyn ServerHost) {
     let files = host.config_files();
-    let Ok(path) = ConfigPath::new(engine::CONFIG_FILE) else {
+    let Ok(path) = ConfigPath::new(engine::CONFIG_PATH) else {
         return;
     };
     let bytes = match files.read(&path) {

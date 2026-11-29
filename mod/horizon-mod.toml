@@ -1,7 +1,7 @@
-id = "ultimine"
-name = "Ultimine"
-version = "0.2.1"
-description = "Mine plusieurs blocs d'un coup en maintenant une touche."
+id = "mine_for_horizon"
+name = "Mine for Horizon"
+version = "1.0.0"
+description = "Hold a key to mine several blocks at once, with a preview of the blocks and a shape you pick with the mouse wheel."
 authors = []
 api = "0.2"
 side = "both"

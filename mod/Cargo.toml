@@ -1,6 +1,6 @@
 [package]
-name = "ultimine"
-version = "0.2.1"
+name = "mine_for_horizon"
+version = "1.0.0"
 edition = "2024"
 publish = false
 
