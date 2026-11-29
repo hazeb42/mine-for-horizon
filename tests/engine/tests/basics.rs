@@ -256,3 +256,14 @@ fn recoltable_en_creatif_sans_outil_ou_avec_le_bon() {
     assert!(harvestable(false, true, true));
     assert!(!harvestable(false, true, false));
 }
+
+#[test]
+fn un_objet_de_builders_wand_se_reconnait_a_son_espace_de_noms() {
+    assert!(is_wand("builderswand:iron_wand"));
+    assert!(is_wand("builderswand:unbreakable_wand"));
+    assert!(!is_wand("minecraft:iron_pickaxe"));
+    assert!(!is_wand("minecraft:stick"));
+    assert!(!is_wand("builderswandx:iron_wand"));
+    assert!(!is_wand("builderswand"));
+    assert!(!is_wand(""));
+}

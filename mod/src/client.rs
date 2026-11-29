@@ -5,8 +5,8 @@ use crate::engine::{self, ClientState, Config, Dir, Edge, Pos, Request, Shape, W
 use crate::net::{self, ReadyMsg};
 use crate::view::HostView;
 use mod_api::{
-    ClientHost, CrosshairTarget, DrawContext, Flow, IPayloadContext, KeyRegistration, Registrar,
-    WorldDepth, WorldDrawContext, WorldLine,
+    ClientHost, CrosshairTarget, DrawContext, Flow, Hand, IPayloadContext, KeyRegistration,
+    Registrar, WorldDepth, WorldDrawContext, WorldLine,
 };
 use std::sync::Mutex;
 
@@ -65,9 +65,19 @@ pub fn register_key(r: &mut dyn Registrar) {
     );
 }
 
-/// Le joueur est en jeu, sans écran ouvert, la touche enfoncée.
+/// Le joueur est en jeu, sans écran ouvert, la touche enfoncée, et il ne tient pas de baguette de
+/// Builder's Wand : les deux mods se partagent la touche, et la baguette l'emporte (sa molette change
+/// son mode). La molette et le minage restent alors ceux du jeu et de la baguette.
 fn key_active(host: &dyn ClientHost) -> bool {
-    host.playing() && host.is_down(engine::ID, engine::KEY)
+    host.playing() && host.is_down(engine::ID, engine::KEY) && !wand_in_hand(host)
+}
+
+/// Le joueur local tient en main principale un objet de Builder's Wand.
+fn wand_in_hand(host: &dyn ClientHost) -> bool {
+    host.local_player()
+        .and_then(|player| host.living(player.entity()))
+        .and_then(|living| living.hand_item(host, Hand::Main))
+        .is_some_and(|stack| engine::is_wand(&stack.item().id(host)))
 }
 
 pub fn tick(host: &mut dyn ClientHost) {

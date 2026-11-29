@@ -14,6 +14,12 @@ pub const CHANNEL_READY: &str = "ultimine:ready";
 /// La version du protocole des deux messages.
 pub const PROTOCOL: &str = "1";
 
+/// Les objets de Builder's Wand ont un id `builderswand:…`, et ce sont tous des baguettes. Le mod partage avec elles sa
+/// touche (`²` par défaut) : avec une baguette en main principale, la touche est à la baguette et Ultimine ne fait rien.
+pub fn is_wand(item_id: &str) -> bool {
+    item_id.starts_with("builderswand:")
+}
+
 /// `config/ultimine.json` tel qu'il est créé s'il manque.
 pub const DEFAULT_CONFIG_JSON: &str = r#"{
   "max_blocks": 64,

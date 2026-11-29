@@ -8,6 +8,8 @@ l'original.
 
 - **Touche :** `²` sur AZERTY (`key.keyboard.grave.accent`), modifiable dans Options > Commandes, rubrique Ultimine.
 - **Molette, touche maintenue :** Libre, Tunnel 1×2, Tunnel 3×3, Carré 3×3, Escalier montant, Escalier descendant.
+- **Avec une baguette de Builder's Wand en main principale** (objet `builderswand:…`), Ultimine ne fait rien : la touche
+  `²` est celle de la baguette (sa molette change son mode). Ni texte, ni contours, ni bloc de plus cassé.
 
 ## Configuration
 
