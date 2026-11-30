@@ -25,6 +25,7 @@ des blocs qui vont casser, choisissez une forme à la molette, puis minez un blo
 **Installer :** mettez `mine_for_horizon.hmod` dans le dossier `horizon-mods/` de votre instance (ou glissez-le sur la
 fenêtre du launcher), puis activez le mod dans Options > Mods. Il le faut sur le serveur et chez le joueur : sur un
 serveur sans lui, la connexion marche et le mod ne fait rien.
+Testé avec Horizon `nightly-2026-11-22-f1bb66f`.
 
 ## Les touches
 
@@ -51,15 +52,7 @@ créé au premier usage et relu à l'appui sur la touche, sans redémarrer.
 Une clé absente prend sa valeur par défaut, une clé inconnue est ignorée. Une valeur invalide désactive le mod : un
 message dans le chat dit pourquoi à l'appui sur la touche, et le minage redevient normal.
 
-## Ce qui change par rapport à l'original
-
-Mine for Horizon a été écrit de zéro pour Horizon.
-
-- **Fonctionne avec [Wands for Horizon](https://github.com/hazeb42/wands-for-horizon) :** les deux ont la même touche par
-  défaut. Avec l'une de ses baguettes en main principale, Mine for Horizon s'efface : ni texte, ni contour, ni bloc en
-  plus, et la molette est laissée à la baguette.
-
-Ce qu'offre cette version :
+## Fonctions
 
 - six formes choisies à la molette, pavé tactile compris ;
 - le contour des blocs choisis, et la forme avec le nombre de blocs sous le viseur ;
@@ -67,6 +60,14 @@ Ce qu'offre cette version :
 - les erreurs de configuration expliquées dans le chat, dans la langue du joueur ;
 - le français et l'anglais ;
 - un seul `.hmod` WebAssembly, qui n'utilise que l'API publique d'Horizon.
+
+## Ce qui change par rapport à l'original
+
+Mine for Horizon a été écrit de zéro pour Horizon.
+
+- **Fonctionne avec [Wands for Horizon](https://github.com/hazeb42/wands-for-horizon) :** les deux ont la même touche par
+  défaut. Avec l'une de ses baguettes en main principale, Mine for Horizon s'efface : ni texte, ni contour, ni bloc en
+  plus, et la molette est laissée à la baguette.
 
 ## Limites connues
 

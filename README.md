@@ -26,6 +26,7 @@ blocks that will break, pick a shape with the mouse wheel, then mine one block t
 **Install:** put `mine_for_horizon.hmod` in the `horizon-mods/` folder of your instance (or drop it on the launcher
 window), then turn the mod on in Options > Mods. It must be on the server and on the player's side: on a server without
 it, you can still connect and the mod does nothing.
+Tested with Horizon `nightly-2026-11-22-f1bb66f`.
 
 ## Controls
 
@@ -52,15 +53,7 @@ and read again when you press the key, without restarting.
 A missing key takes its default and an unknown key is ignored. An invalid value disables the mod: a chat message says
 why when you press the key, and mining goes back to normal.
 
-## What's new compared to the original
-
-Mine for Horizon was written from scratch for Horizon.
-
-- **Works alongside [Wands for Horizon](https://github.com/hazeb42/wands-for-horizon):** the two share a default key.
-  With one of its wands in your main hand, Mine for Horizon stays out of the way: no text, no outline, no extra block,
-  and the mouse wheel is left to the wand.
-
-What this version offers:
+## Features
 
 - six shapes picked with the mouse wheel, touchpads included;
 - an outline of the selected blocks, and the shape and block count under the crosshair;
@@ -68,6 +61,14 @@ What this version offers:
 - configuration errors explained in the chat, in the player's language;
 - English and French;
 - a single WebAssembly `.hmod`, using only Horizon's public API.
+
+## What's new compared to the original
+
+Mine for Horizon was written from scratch for Horizon.
+
+- **Works alongside [Wands for Horizon](https://github.com/hazeb42/wands-for-horizon):** the two share a default key.
+  With one of its wands in your main hand, Mine for Horizon stays out of the way: no text, no outline, no extra block,
+  and the mouse wheel is left to the wand.
 
 ## Known limitations
 
