@@ -83,6 +83,14 @@ Mine for Horizon a été écrit de zéro pour Horizon.
   manquants) à l'ouverture. L'ancien fichier de configuration (`config/ultimine.json`) n'est pas repris : recopiez vos
   valeurs dans `config/mine_for_horizon.json`.
 
+## Vérifier le fichier téléchargé
+
+Les versions publiées sont signées avec [minisign](https://jedisct1.github.io/minisign/). Avec le `.hmod` et son fichier `.minisig` dans le même dossier :
+
+```
+minisign -Vm mine_for_horizon.hmod -P RWTudkCfz2gZmKGAbpXjbpYoVR/kjOHX8iWDoIXD+nQJVbgt1+VYhQl/
+```
+
 ## Construire et tester
 
 Il faut :
