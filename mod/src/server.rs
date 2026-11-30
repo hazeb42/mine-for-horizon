@@ -1,7 +1,7 @@
 // La moitié serveur de Mine for Horizon : l'état de chaque joueur, la configuration, la casse des blocs
 // supplémentaires et leur butin regroupé au bloc visé (spec §3.4).
 
-use crate::engine::{self, BlockView, ClientState, Config, Pos, Request};
+use crate::engine::{self, BlockView, ClientState, Config, Msg, Pos, Request};
 use crate::net::{self, StateMsg};
 use crate::view::{self, HostView};
 use mod_api::{BlockDropsEvent, ConfigPath, IPayloadContext, ItemStack, PlayerRef, ServerHost, Text};
@@ -32,7 +32,7 @@ struct Server {
     /// L'état de chaque joueur et le tick de son dernier message.
     players: HashMap<u128, (ClientState, u64)>,
     /// La configuration lue, `None` tant que rien ne l'a demandée.
-    config: Option<Result<Config, String>>,
+    config: Option<Result<Config, Msg>>,
     /// Le fichier tel qu'il était à la dernière lecture.
     read: Option<Vec<u8>>,
     /// Le mod casse des blocs supplémentaires : ses cassages repassent par `break_block`.
@@ -84,13 +84,20 @@ pub fn on_state(msg: StateMsg, cx: &mut dyn IPayloadContext) -> Result<(), Strin
     if now_active && !was_active {
         reload_config(host);
         let config = server(|s| s.config.clone());
-        if let Some(Err(e)) = &config {
-            let line = format!("Mine for Horizon désactivé : {e} ({})", engine::CONFIG_FILE);
-            let _ = player.tell(host, Text::literal(line));
+        if let Some(Err(reason)) = &config {
+            let _ = player.tell(host, disabled(reason));
         }
         net::send_ready(host, player, config.and_then(Result::ok).as_ref());
     }
     Ok(())
+}
+
+/// « Mine for Horizon désactivé : <raison> (<fichier>) », dans la langue du joueur qui le lit.
+fn disabled(reason: &Msg) -> Text {
+    Text::translate(
+        engine::KEY_DISABLED,
+        vec![crate::text_of(reason), Text::literal(engine::CONFIG_FILE)],
+    )
 }
 
 /// Relit `config/mine_for_horizon.json` s'il a changé, et le crée s'il manque. Une erreur désactive le mod
@@ -112,11 +119,12 @@ fn reload_config(host: &dyn ServerHost) {
     if server(|s| s.config.is_some() && s.read.as_ref() == Some(&bytes)) {
         return;
     }
-    let parsed = String::from_utf8(bytes.clone())
-        .map_err(|e| e.to_string())
-        .and_then(|text| Config::from_json(&text));
-    if let Err(e) = &parsed {
-        diag!("désactivé : {e}");
+    let parsed = std::str::from_utf8(&bytes)
+        .map_err(engine::unreadable)
+        .and_then(Config::from_json);
+    if let Err(reason) = &parsed {
+        // Le serveur n'a pas de langue : le log donne la clé et ses arguments.
+        diag!("désactivé : {reason:?}");
     }
     server(|s| {
         s.config = Some(parsed);

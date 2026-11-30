@@ -115,17 +115,17 @@ fn shape_cycle_loops() {
 }
 
 #[test]
-fn shape_labels_are_french() {
-    let labels = [
-        (Shape::Free, "Libre"),
-        (Shape::Tunnel1x2, "Tunnel 1×2"),
-        (Shape::Tunnel3x3, "Tunnel 3×3"),
-        (Shape::Square3x3, "Carré 3×3"),
-        (Shape::StairsUp, "Escalier montant"),
-        (Shape::StairsDown, "Escalier descendant"),
+fn shape_names_are_lang_keys() {
+    let keys = [
+        (Shape::Free, "mine_for_horizon.shape.free"),
+        (Shape::Tunnel1x2, "mine_for_horizon.shape.tunnel_1x2"),
+        (Shape::Tunnel3x3, "mine_for_horizon.shape.tunnel_3x3"),
+        (Shape::Square3x3, "mine_for_horizon.shape.square_3x3"),
+        (Shape::StairsUp, "mine_for_horizon.shape.stairs_up"),
+        (Shape::StairsDown, "mine_for_horizon.shape.stairs_down"),
     ];
-    for (shape, label) in labels {
-        assert_eq!(shape.label(), label);
+    for (shape, key) in keys {
+        assert_eq!(shape.name_key(), key);
     }
 }
 
@@ -182,10 +182,83 @@ fn fatigue_subtracts_what_the_game_adds() {
 }
 
 #[test]
-fn labels() {
-    assert_eq!(blocks_label(Shape::Tunnel3x3, Some(9)), "Tunnel 3×3 · 9 blocs");
-    assert_eq!(blocks_label(Shape::Free, Some(1)), "Libre · 1 bloc");
-    assert_eq!(blocks_label(Shape::StairsUp, None), "Escalier montant");
+fn blocks_label_is_a_message() {
+    let shape = |key: &str| MsgArg::Key(key.to_string());
+    assert_eq!(
+        blocks_label(Shape::Tunnel3x3, Some(9)),
+        Msg {
+            key: "mine_for_horizon.hud.many",
+            args: vec![shape("mine_for_horizon.shape.tunnel_3x3"), MsgArg::Count(9)],
+        }
+    );
+    assert_eq!(
+        blocks_label(Shape::Free, Some(1)),
+        Msg {
+            key: "mine_for_horizon.hud.one",
+            args: vec![shape("mine_for_horizon.shape.free")],
+        }
+    );
+    assert_eq!(
+        blocks_label(Shape::Free, Some(0)),
+        Msg {
+            key: "mine_for_horizon.hud.many",
+            args: vec![shape("mine_for_horizon.shape.free"), MsgArg::Count(0)],
+        }
+    );
+    // Sans bloc valide visé : le nom de la forme seul.
+    assert_eq!(
+        blocks_label(Shape::StairsUp, None),
+        Msg {
+            key: "mine_for_horizon.shape.stairs_up",
+            args: vec![],
+        }
+    );
+}
+
+#[test]
+fn config_errors_are_messages() {
+    let error = |text: &str| Config::from_json(text).unwrap_err();
+    let name = |key: &str| MsgArg::Text(key.to_string());
+    let unreadable = error("not json");
+    assert_eq!(unreadable.key, "mine_for_horizon.config.unreadable");
+    assert!(matches!(unreadable.args.as_slice(), [MsgArg::Text(why)] if !why.is_empty()));
+    assert_eq!(
+        error("[]"),
+        Msg {
+            key: "mine_for_horizon.config.not_object",
+            args: vec![],
+        }
+    );
+    assert_eq!(
+        error(r#"{"max_blocks":0}"#),
+        Msg {
+            key: "mine_for_horizon.config.integer",
+            args: vec![name("max_blocks"), MsgArg::Count(1), MsgArg::Count(1024)],
+        }
+    );
+    assert_eq!(
+        error(r#"{"max_depth":129}"#),
+        Msg {
+            key: "mine_for_horizon.config.integer",
+            args: vec![name("max_depth"), MsgArg::Count(1), MsgArg::Count(128)],
+        }
+    );
+    assert_eq!(
+        error(r#"{"fatigue_per_block":41}"#),
+        Msg {
+            key: "mine_for_horizon.config.number",
+            args: vec![name("fatigue_per_block"), MsgArg::Count(0), MsgArg::Count(40)],
+        }
+    );
+    for key in ["protect_tool", "gather_drops"] {
+        assert_eq!(
+            error(&format!(r#"{{"{key}":1}}"#)),
+            Msg {
+                key: "mine_for_horizon.config.boolean",
+                args: vec![name(key)],
+            }
+        );
+    }
 }
 
 #[test]

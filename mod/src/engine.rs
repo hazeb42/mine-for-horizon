@@ -134,14 +134,15 @@ impl Shape {
         self as u8
     }
 
-    pub fn label(self) -> &'static str {
+    /// La clé de langue du nom de la forme : le jeu la traduit dans la langue du joueur.
+    pub fn name_key(self) -> &'static str {
         match self {
-            Shape::Free => "Libre",
-            Shape::Tunnel1x2 => "Tunnel 1×2",
-            Shape::Tunnel3x3 => "Tunnel 3×3",
-            Shape::Square3x3 => "Carré 3×3",
-            Shape::StairsUp => "Escalier montant",
-            Shape::StairsDown => "Escalier descendant",
+            Shape::Free => "mine_for_horizon.shape.free",
+            Shape::Tunnel1x2 => "mine_for_horizon.shape.tunnel_1x2",
+            Shape::Tunnel3x3 => "mine_for_horizon.shape.tunnel_3x3",
+            Shape::Square3x3 => "mine_for_horizon.shape.square_3x3",
+            Shape::StairsUp => "mine_for_horizon.shape.stairs_up",
+            Shape::StairsDown => "mine_for_horizon.shape.stairs_down",
         }
     }
 
@@ -177,11 +178,12 @@ impl Default for Config {
 
 impl Config {
     /// Une clé absente prend sa valeur par défaut, une clé inconnue est ignorée. Le reste est
-    /// une erreur, qui désactive le mod.
-    pub fn from_json(text: &str) -> Result<Config, String> {
-        let value: serde_json::Value =
-            serde_json::from_str(text).map_err(|e| format!("JSON illisible : {e}"))?;
-        let object = value.as_object().ok_or("le fichier doit être un objet JSON")?;
+    /// une erreur, qui désactive le mod : la raison, que le chat montre au joueur.
+    pub fn from_json(text: &str) -> Result<Config, Msg> {
+        let value: serde_json::Value = serde_json::from_str(text).map_err(unreadable)?;
+        let object = value
+            .as_object()
+            .ok_or_else(|| Msg::plain(KEY_CONFIG_NOT_OBJECT))?;
         let mut config = Config::default();
         if let Some(v) = object.get("max_blocks") {
             config.max_blocks = integer("max_blocks", v, 1, 1024)?;
@@ -190,10 +192,7 @@ impl Config {
             config.max_depth = integer("max_depth", v, 1, 128)?;
         }
         if let Some(v) = object.get("fatigue_per_block") {
-            config.fatigue_per_block = v
-                .as_f64()
-                .filter(|f| (0.0..=40.0).contains(f))
-                .ok_or("fatigue_per_block doit être un nombre de 0 à 40")? as f32;
+            config.fatigue_per_block = number("fatigue_per_block", v, 0, 40)?;
         }
         if let Some(v) = object.get("protect_tool") {
             config.protect_tool = boolean("protect_tool", v)?;
@@ -205,18 +204,42 @@ impl Config {
     }
 }
 
-fn integer(key: &str, value: &serde_json::Value, min: u32, max: u32) -> Result<u32, String> {
+/// La raison d'un fichier que le mod ne sait pas lire, avec les mots de l'analyseur (JSON ou UTF-8).
+pub fn unreadable(why: impl std::fmt::Display) -> Msg {
+    Msg::new(KEY_CONFIG_UNREADABLE, vec![MsgArg::Text(why.to_string())])
+}
+
+fn number(key: &str, value: &serde_json::Value, min: u32, max: u32) -> Result<f32, Msg> {
+    value
+        .as_f64()
+        .filter(|f| (f64::from(min)..=f64::from(max)).contains(f))
+        .map(|f| f as f32)
+        .ok_or_else(|| out_of_range(KEY_CONFIG_NUMBER, key, min, max))
+}
+
+fn integer(key: &str, value: &serde_json::Value, min: u32, max: u32) -> Result<u32, Msg> {
     value
         .as_u64()
         .filter(|n| (u64::from(min)..=u64::from(max)).contains(n))
         .map(|n| n as u32)
-        .ok_or_else(|| format!("{key} doit être un entier de {min} à {max}"))
+        .ok_or_else(|| out_of_range(KEY_CONFIG_INTEGER, key, min, max))
 }
 
-fn boolean(key: &str, value: &serde_json::Value) -> Result<bool, String> {
+fn out_of_range(message: &'static str, key: &str, min: u32, max: u32) -> Msg {
+    Msg::new(
+        message,
+        vec![
+            MsgArg::Text(key.to_string()),
+            MsgArg::Count(min as usize),
+            MsgArg::Count(max as usize),
+        ],
+    )
+}
+
+fn boolean(key: &str, value: &serde_json::Value) -> Result<bool, Msg> {
     value
         .as_bool()
-        .ok_or_else(|| format!("{key} doit être un booléen"))
+        .ok_or_else(|| Msg::new(KEY_CONFIG_BOOLEAN, vec![MsgArg::Text(key.to_string())]))
 }
 
 /// Ce que le client dit au serveur (`CHANNEL_STATE`).
@@ -320,12 +343,73 @@ pub fn extra_fatigue(config: &Config) -> f32 {
     (config.fatigue_per_block - GAME_FATIGUE).max(0.0)
 }
 
+// ---------------------------------------------------------------------------------------------
+// Les textes du joueur : une clé de langue et ses arguments, que le jeu traduit dans la langue de celui qui lit
+// ---------------------------------------------------------------------------------------------
+
+/// Le texte sous le viseur : la forme et le nombre de blocs, au singulier ou au pluriel.
+pub const KEY_HUD_ONE: &str = "mine_for_horizon.hud.one";
+pub const KEY_HUD_MANY: &str = "mine_for_horizon.hud.many";
+/// Le message du chat quand la configuration est invalide : la raison, puis le fichier.
+pub const KEY_DISABLED: &str = "mine_for_horizon.disabled";
+/// Les raisons.
+pub const KEY_CONFIG_UNREADABLE: &str = "mine_for_horizon.config.unreadable";
+pub const KEY_CONFIG_NOT_OBJECT: &str = "mine_for_horizon.config.not_object";
+pub const KEY_CONFIG_NUMBER: &str = "mine_for_horizon.config.number";
+pub const KEY_CONFIG_INTEGER: &str = "mine_for_horizon.config.integer";
+pub const KEY_CONFIG_BOOLEAN: &str = "mine_for_horizon.config.boolean";
+
+/// Les clés de langue que le moteur nomme, sans celles des noms de formes (`Shape::name_key`). Les tests vérifient
+/// que les deux langues les ont.
+#[allow(dead_code)] // lue par les tests du moteur, pas par le mod
+pub const KEYS: [&str; 8] = [
+    KEY_HUD_ONE,
+    KEY_HUD_MANY,
+    KEY_DISABLED,
+    KEY_CONFIG_UNREADABLE,
+    KEY_CONFIG_NOT_OBJECT,
+    KEY_CONFIG_NUMBER,
+    KEY_CONFIG_INTEGER,
+    KEY_CONFIG_BOOLEAN,
+];
+
+/// Un texte pour le joueur, avant sa traduction : la clé de langue et les arguments de ses `%s`, dans l'ordre. Le moteur
+/// n'écrit aucun mot : le jeu (`Text::translate` côté serveur, `text_string` côté client) en fait le texte de la langue
+/// de celui qui le lit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Msg {
+    pub key: &'static str,
+    pub args: Vec<MsgArg>,
+}
+
+/// Un argument d'un `Msg`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MsgArg {
+    /// Un texte déjà écrit tel qu'il s'affiche : le nom d'un réglage, les mots de l'analyseur.
+    Text(String),
+    /// Une clé de langue, traduite à son tour : le nom d'une forme.
+    Key(String),
+    /// Un nombre, écrit en chiffres.
+    Count(usize),
+}
+
+impl Msg {
+    fn new(key: &'static str, args: Vec<MsgArg>) -> Msg {
+        Msg { key, args }
+    }
+
+    fn plain(key: &'static str) -> Msg {
+        Msg::new(key, Vec::new())
+    }
+}
+
 /// Le texte à l'écran : `Tunnel 3×3 · 9 blocs`, ou la forme seule sans bloc valide visé.
-pub fn blocks_label(shape: Shape, count: Option<usize>) -> String {
+pub fn blocks_label(shape: Shape, count: Option<usize>) -> Msg {
+    let name = || MsgArg::Key(shape.name_key().to_string());
     match count {
-        Some(1) => format!("{} · 1 bloc", shape.label()),
-        Some(n) => format!("{} · {n} blocs", shape.label()),
-        None => shape.label().to_owned(),
+        Some(1) => Msg::new(KEY_HUD_ONE, vec![name()]),
+        Some(n) => Msg::new(KEY_HUD_MANY, vec![name(), MsgArg::Count(n)]),
+        None => Msg::plain(shape.name_key()),
     }
 }
 

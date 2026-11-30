@@ -22,12 +22,28 @@ mod view;
 
 // Le serde_json du SDK, que `engine.rs` lit par `crate::serde_json`.
 use mod_api::serde_json;
+use engine::{Msg, MsgArg};
 use mod_api::{
     self, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
     ClientTickPostEvent, Flow, Hooks, LevelHost, MouseScrollingEvent, Registrar,
     RegistrationContext, RenderGuiPostEvent, RenderLevelStage, RenderLevelStageEvent, ServerHost, ServerTickEvent,
-    ServerTickPhase,
+    ServerTickPhase, Text,
 };
+
+/// Le texte du jeu d'un message du moteur : une clé de langue et ses arguments, que le jeu traduit dans la langue de
+/// celui qui lit.
+fn text_of(msg: &Msg) -> Text {
+    let args = msg
+        .args
+        .iter()
+        .map(|arg| match arg {
+            MsgArg::Text(text) => Text::literal(text.as_str()),
+            MsgArg::Key(key) => Text::translate(key.as_str(), Vec::new()),
+            MsgArg::Count(count) => Text::literal(count.to_string()),
+        })
+        .collect();
+    Text::translate(msg.key, args)
+}
 
 #[derive(Default)]
 struct MineForHorizon;

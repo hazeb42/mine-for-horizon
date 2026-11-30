@@ -1,7 +1,7 @@
 // La moitié client de Mine for Horizon : la touche, la molette, l'état envoyé au serveur, le texte sous le
 // viseur et les contours des blocs concernés.
 
-use crate::engine::{self, ClientState, Config, Dir, Edge, Pos, Request, Shape, Wheel};
+use crate::engine::{self, ClientState, Config, Dir, Edge, Msg, Pos, Request, Shape, Wheel};
 use crate::net::{self, ReadyMsg};
 use crate::view::HostView;
 use mod_api::{
@@ -191,12 +191,25 @@ fn update_plan(host: &dyn ClientHost, active: bool) {
         };
         Some(engine::plan(&view, &request, &config))
     });
-    let label = engine::blocks_label(shape, plan.as_ref().map(Vec::len));
+    // Refait à chaque tick : un changement de langue se voit tout de suite.
+    let label = say(host, &engine::blocks_label(shape, plan.as_ref().map(Vec::len)));
     let edges = engine::silhouette(plan.as_deref().unwrap_or_default());
     client(|c| {
         c.edges = edges;
-        c.label = Some(label);
+        c.label = label;
     });
+}
+
+/// Le texte de `msg` dans la langue du jeu, pour le dessiner sous le viseur. `None` si le jeu refuse le composant : rien
+/// ne s'affiche.
+fn say(host: &dyn ClientHost, msg: &Msg) -> Option<String> {
+    match host.text_string(&crate::text_of(msg)) {
+        Ok(text) => Some(text),
+        Err(e) => {
+            diag!("texte {} non traduit : {e:?}", msg.key);
+            None
+        }
+    }
 }
 
 /// Le texte, centré sous le viseur.

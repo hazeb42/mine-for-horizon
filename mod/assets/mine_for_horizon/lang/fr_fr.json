@@ -1,4 +1,18 @@
 {
+  "mine_for_horizon.shape.free": "Libre",
+  "mine_for_horizon.shape.tunnel_1x2": "Tunnel 1×2",
+  "mine_for_horizon.shape.tunnel_3x3": "Tunnel 3×3",
+  "mine_for_horizon.shape.square_3x3": "Carré 3×3",
+  "mine_for_horizon.shape.stairs_up": "Escalier montant",
+  "mine_for_horizon.shape.stairs_down": "Escalier descendant",
+  "mine_for_horizon.hud.one": "%s · 1 bloc",
+  "mine_for_horizon.hud.many": "%s · %s blocs",
+  "mine_for_horizon.disabled": "Mine for Horizon désactivé : %s (%s)",
+  "mine_for_horizon.config.unreadable": "JSON illisible : %s",
+  "mine_for_horizon.config.not_object": "le fichier doit être un objet JSON",
+  "mine_for_horizon.config.number": "%s doit être un nombre de %s à %s",
+  "mine_for_horizon.config.integer": "%s doit être un entier de %s à %s",
+  "mine_for_horizon.config.boolean": "%s doit être un booléen",
   "key.mine_for_horizon.activate": "Activer",
   "key.categories.mine_for_horizon": "Mine for Horizon"
 }

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Scénarios en jeu de Mine for Horizon : python3 tools/e2e.py [noms...]. Le jeu de test doit tourner."""
+"""Scénarios en jeu de Mine for Horizon : python3 tools/e2e.py [noms...]. Le jeu de test doit tourner.
+
+Le jeu de test est en `en_us` (la langue d'un `E2E_HOME` neuf) : les textes que les scénarios lisent sont les anglais.
+`hud_text` change la langue du jeu (`options-set lang`) pour ses captures et la remet en `en_us` avant de finir."""
 import json
 import os
 import pathlib
@@ -357,7 +360,11 @@ def bad_config():
         mine(20, 202, 14)
         left = count(20, 202, 14, 20, 202, 28).get("stone")
         check(left == 14, f"config invalide : il reste {left} blocs, attendu 14")
-        check("Mine for Horizon désactivé" in ctl("chat-log", 20), "pas de message dans le chat")
+        chat = ctl("chat-log", 20)
+        expected = (
+            "Mine for Horizon disabled: max_blocks must be an integer from 1 to 1024 (config/mine_for_horizon.json)"
+        )
+        check(expected in chat, f"pas le message attendu dans le chat : {chat}")
     finally:
         config.write_text(good)
         ctl("key", KEY, "up")
@@ -539,6 +546,39 @@ def shot(name: str) -> None:
     ctl("wait", 2)
 
 
+def set_language(code: str) -> None:
+    """Change la langue du jeu comme l'écran Langue : `options-set` l'applique tout de suite et l'écrit dans options.txt."""
+    ctl("options-set", "lang", code)
+    ctl("wait", 40)  # les ressources se rechargent
+    chosen = ctl_json("options-get", "lang")["options"]["lang"]["value"]
+    check(chosen == code, f"la langue du jeu est {chosen}, pas {code}")
+
+
+# Les langues des captures du texte sous le viseur. de_de n'a pas de fichier dans le mod : le joueur doit lire l'anglais.
+HUD_LANGUAGES = ("fr_fr", "en_us", "de_de")
+
+
+def hud_languages() -> None:
+    """Le même texte, « Square 3×3 · 9 blocks », dans chaque langue : le jeu change de langue en cours de partie. Claude
+    lit les captures hud_<langue> (compte) et hud_<langue>_shape (la forme seule, le ciel visé)."""
+    ctl("wait", 220)  # la discussion s'efface (10 s) : elle cacherait le texte sous le viseur
+    try:
+        for code in HUD_LANGUAGES:
+            set_language(code)
+            key_down()
+            set_shape("Square3x3")
+            ctl("look-at", "block", 20, 203, 14, "north")
+            ctl("wait", 4)
+            shot(f"hud_{code}")
+            ctl("look", 180, -60)
+            ctl("wait", 4)
+            shot(f"hud_{code}_shape")
+            ctl("key", KEY, "up")
+            ctl("wait", 3)
+    finally:
+        set_language("en_us")
+
+
 @scenario
 def hud_text():
     reset_arena()
@@ -549,6 +589,11 @@ def hud_text():
     ctl("look-at", "block", 20, 203, 14, "north")
     ctl("wait", 4)
     shot("hud_on")
+    ctl("key", KEY, "up")
+    ctl("wait", 3)
+    hud_languages()
+    key_down()
+    set_shape("Square3x3")
     mine(20, 203, 14)
     left = count(15, 201, 14, 25, 207, 20).get("stone")
     check(left == 11 * 7 * 7 - 9, f"il reste {left} blocs : la capture doit annoncer 9 blocs")
