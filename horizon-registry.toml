@@ -1,0 +1,5 @@
+name = "Mine for Horizon"
+summary = "Hold a key to mine several blocks at once, with a preview of the blocks and a shape you pick with the mouse wheel."
+description = "Hold a key, see the outline of the blocks that will break, pick one of six shapes with the mouse wheel (free vein, tunnels, square, stairs), then mine one block to break the rest. Only blocks your tool can harvest, no chests or other block entities, optional tool protection, and a config file. English and French."
+authors = ["hazeb42"]
+license = "MIT"

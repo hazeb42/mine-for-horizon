@@ -1,80 +1,132 @@
-# Ultimine pour Horizon
+# Mine for Horizon
 
-Mod natif en Rust qui reproduit le minage d'Ultimine dans Horizon : maintenir une touche, voir les blocs concernés,
-changer de forme à la molette, puis miner un bloc pour casser les autres. Réécrit à partir du comportement, sans code de
-l'original.
+[Version française](README.fr.md)
 
-## En jeu
+## What the mod does
 
-- **Touche :** `²` sur AZERTY (`key.keyboard.grave.accent`), modifiable dans Options > Commandes, rubrique Ultimine.
-- **Molette, touche maintenue :** Libre, Tunnel 1×2, Tunnel 3×3, Carré 3×3, Escalier montant, Escalier descendant.
-- **Avec une baguette de Builder's Wand en main principale** (objet `wands_for_horizon:…`), Ultimine ne fait rien : la touche
-  `²` est celle de la baguette (sa molette change son mode). Ni texte, ni contours, ni bloc de plus cassé.
+A mod for [Horizon](https://playhorizon.dev), Minecraft 26.3 rewritten in Rust. Hold a key to see the outline of the
+blocks that will break, pick a shape with the mouse wheel, then mine one block to break the others.
+
+| Shape | Blocks selected, starting from the targeted one |
+|---|---|
+| Free | connected blocks of the same kind, diagonals included (the stone and deepslate versions of an ore count as the same kind) |
+| Tunnel 1×2 | a tunnel two blocks high, going into the targeted face (two blocks long in the direction you face when digging up or down) |
+| Tunnel 3×3 | a 3×3 tunnel, going into the targeted face |
+| Square 3×3 | a single 3×3 layer |
+| Stairs up | steps three blocks high, rising in the direction you face |
+| Stairs down | steps three blocks high, going down in the direction you face |
+
+- A block is only selected if your held item can harvest it (in creative mode, no tool is needed). Air, fluids,
+  unbreakable blocks and blocks with a block entity, such as chests, are left alone. If the targeted block cannot be
+  selected, mining is normal.
+- The text under the crosshair gives the shape and the number of blocks. The shape stays selected until you close the
+  game.
+- The text is in English and French, following the game's language; other languages show English.
+
+**Install:** put `mine_for_horizon.hmod` in the `horizon-mods/` folder of your instance (or drop it on the launcher
+window), then turn the mod on in Options > Mods. It must be on the server and on the player's side: on a server without
+it, you can still connect and the mod does nothing.
+
+## Controls
+
+| Action | Effect |
+|---|---|
+| Hold **`** (the key above Tab; **²** on AZERTY) | Show the preview; blocks mined meanwhile take the others with them |
+| Scroll while holding the key | Change shape |
+
+The key can be changed in Options > Controls, under "Mine for Horizon".
 
 ## Configuration
 
-`config/mine_for_horizon.json`, dans le dossier du jeu. Il est créé au premier usage et relu sans redémarrer, à chaque appui sur la touche.
+`config/mine_for_horizon.json`, in the game folder (on a server, the server's file decides). It is created on first use
+and read again when you press the key, without restarting.
 
-| Clé | Défaut | Valeurs |
+| Key | Default | Values |
 |---|---|---|
-| `max_blocks` | 64 | 1 à 1024, bloc visé compris |
-| `max_depth` | 32 | 1 à 128 |
-| `fatigue_per_block` | 0.1 | 0 à 40 |
-| `protect_tool` | true | Les blocs supplémentaires s'arrêtent avant de casser l'outil |
-| `gather_drops` | true | Le butin et l'XP apparaissent au bloc visé |
+| `max_blocks` | 64 | 1 to 1024, targeted block included |
+| `max_depth` | 32 | 1 to 128, length of tunnels and stairs |
+| `fatigue_per_block` | 0.1 | 0 to 40, exhaustion for each extra block |
+| `protect_tool` | true | stop breaking extra blocks before your tool breaks |
+| `gather_drops` | true | drops and XP appear at the targeted block |
 
-Une valeur invalide désactive le mod : le serveur l'écrit dans le chat à l'appui sur la touche, et le minage redevient
-normal.
+A missing key takes its default and an unknown key is ignored. An invalid value disables the mod: a chat message says
+why when you press the key, and mining goes back to normal.
 
-## Fonctionnement
+## What's new compared to the original
 
-Depuis la version 0.2.0, le mod est au format du launcher 0.2.71 (`mod/` : `horizon-mod.toml` avec `[native]`,
-`Cargo.toml`, `src/`, `assets/`). Il n'utilise que l'API publique d'Horizon, sans mixin :
+Mine for Horizon was written from scratch for Horizon.
 
-| Fichier | Rôle | Points d'accroche |
-|---|---|---|
-| `engine.rs` | Formes, configuration, messages, règle du bon outil. Rien du jeu. | |
-| `view.rs` | Les blocs tels que le moteur les voit, côté client et serveur. | |
-| `net.rs` | `mine_for_horizon:state` (client → serveur) et `mine_for_horizon:ready` (serveur → client), optionnels. | `register` |
-| `server.rs` | Casse les blocs supplémentaires avec `PlayerRef::destroy_block`, regroupe leur butin. Un état de touche sans nouvelles depuis 40 ticks du serveur (2 s) ne compte plus. | `break_block`, `block_drops`, `server_tick` |
-| `client.rs` | Touche, molette, texte sous le viseur, contours. | `client_tick_post`, `mouse_scrolling`, `render_gui_post`, `render_level_stage` |
+- **Works alongside [Wands for Horizon](https://github.com/hazeb42/wands-for-horizon):** the two share a default key.
+  With one of its wands in your main hand, Mine for Horizon stays out of the way: no text, no outline, no extra block,
+  and the mouse wheel is left to the wand.
 
-Deux écarts avec la version 0.1 :
+What this version offers:
 
-- L'API ne dit pas si un bloc demande le bon outil. Le mod le déduit : un bloc du tag `minecraft:mineable/pickaxe`
-  demande le bon outil, d'après les règles du composant `minecraft:tool` de l'objet tenu. C'est vrai pour presque tous
-  les blocs de vanilla.
-- Le SDK ne passe pas de journal aux mods : les diagnostics vont sur la sortie d'erreur du jeu.
+- six shapes picked with the mouse wheel, touchpads included;
+- an outline of the selected blocks, and the shape and block count under the crosshair;
+- tool protection, extra exhaustion and gathered drops, each set in a JSON file read again without restarting;
+- configuration errors explained in the chat, in the player's language;
+- English and French;
+- a single WebAssembly `.hmod`, using only Horizon's public API.
 
-Le même code se construit en mod natif ou en WebAssembly. Pour le wasm, il n'utilise pas `std::time` (l'horloge
-n'existe pas dans un mod wasm et `Instant::now()` l'arrête) : le délai du serveur se compte en ticks.
+## Known limitations
 
-## Construire
+- **The preview can show more blocks than will break:** it ignores tool protection, and it does not know the world
+  border. The server decides.
+- **Correct tool:** Horizon's mod API does not say whether a block needs the right tool. The mod treats blocks in the
+  `minecraft:mineable/pickaxe` tag as needing it, and checks the held item's tool rules. This matches almost all vanilla
+  blocks, not necessarily all of them.
+- **Other vein mining mods** that act without the key (such as Veinminer) should be turned off.
+- **Diagnostic messages** only appear in a native build. The distributed `.hmod` is WebAssembly and prints none.
+- **Worlds that used an earlier build of this mod under the id `ultimine`** show "missing mods" when you open them. The
+  old configuration file (`config/ultimine.json`) is not carried over: copy your values into
+  `config/mine_for_horizon.json`.
 
-Le mod vise la nightly du 19 novembre 2026 (`f00125f`) et son horizon-mixins (`e59da90`). Les deux scripts
-demandent `cargo-horizon-mod`, l'outil des mods `.hmod` d'Horizon (dans `~/.local/bin`, compilé depuis la source de
-cette nightly : il n'a pas encore de binaire publié).
+## Build and test
 
-- **En `.hmod` (le plus simple) :** `tools/hmod.sh` écrit `dist/mine_for_horizon.hmod`, un mod WebAssembly. On le glisse sur
-  la fenêtre du launcher, ou on le copie dans `horizon-mods/` de l'instance. Pas de build natif, pas d'autorisation
-  de code natif : le code tourne dans le bac à sable du jeu.
-- Vérifier qu'il compile, sans rien exécuter : `tools/check.sh` (pour l'hôte et pour wasm32).
-- En mod natif, pour une instance (le jeu doit être fermé) :
-  `horizon-launcher native-build <dossier du dépôt>/mod --instance <instance> --trust-native-code`.
+You need:
 
-Les deux formes portent le même id : n'en activer qu'une.
+- Rust 1.99.1 with the `rust-src` component (used by the WebAssembly build);
+- Python 3.11 or later;
+- `cargo-horizon-mod`, Horizon's mod tool, in your `PATH` (or its path in `CARGO_HORIZON_MOD`). See
+  [Horizon's guide to making mods](https://playhorizon.dev/docs/make-a-mod). To build the tool from source:
 
-Pour une autre version : `cargo-horizon-mod update --horizon <commit>` dans une copie de `mod/` dit ce qui change dans
-l'API que le mod utilise, puis on reporte `horizon` (et `mixins`, le `REV` de
-`crates/horizon-mod-package/src/mixins_tool.rs` d'Horizon) dans `[native]` de `mod/horizon-mod.toml`. `tools/hmod.sh`
-reprend ce commit pour le `.hmod`. Un `.hmod` ne charge que dans une version d'Horizon dont l'API lui convient
-(`cargo-horizon-mod fits dist/mine_for_horizon.hmod`).
+  ```
+  cargo install --git https://github.com/horizon-rust/horizon --rev f00125f61f794aaa3d4e950d301f353b35b6ee3d cargo-horizon-mod
+  ```
 
-Veinminer doit rester désactivé : il casse les filons même sans la touche.
+**The Horizon SDK** is the one of the build named in `[native]` of `mod/horizon-mod.toml` (`f00125f`, 19 November 2026).
+`cargo-horizon-mod` fetches it into a `.horizon/` folder the first time it runs, here inside the scripts' working folders
+`target/check/` and `target/hmod/`. If the download fails and you already have a copy of that SDK's `.horizon/` folder,
+copy it into both of those folders.
 
-## Tests
+- `tools/check.sh` checks that the mod compiles for the host and for WebAssembly, without running it.
+- `tools/hmod.sh` builds `dist/mine_for_horizon.hmod`.
+- `cargo test --manifest-path tests/engine/Cargo.toml` runs the engine tests, without the game.
 
-- Moteur : `cargo test --manifest-path tests/engine/Cargo.toml`, avec le Rust du launcher.
-- En jeu : `tools/test_instance.sh build|play|stop`, puis `python3 tools/e2e.py`, avec `E2E_HOME` sur un dossier
-  temporaire. Le jeu de test est une copie de la version dans `E2E_HOME`, avec `dist/mine_for_horizon.hmod` : la fenêtre reste
-  cachée, et ni le launcher ni les données du joueur ne sont touchés. Les 25 scénarios passent sur `f00125f`.
+**In-game tests** (Linux). They need the nightly `nightly-2026-11-22-f1bb66f` installed by the Horizon launcher, and
+the `horizon-graphics.txt` file the game keeps in `~/.local/share/horizon/`. The scripts run a copy of that version
+(about 1 GB) in the folder named by `E2E_HOME`, with a hidden window; your game data is only read.
+
+```
+export E2E_HOME="$PWD/target/e2e"
+mkdir -p "$E2E_HOME"
+tools/test_instance.sh build
+tools/test_instance.sh play
+python3 tools/e2e.py            # or: python3 tools/e2e.py <scenario names>
+tools/test_instance.sh stop
+```
+
+- Preview scenarios write screenshots to `$E2E_HOME/shots/`, to be checked by eye.
+- If you reuse a test folder whose world was made with other mods or older mod ids, the game stops on "missing mods":
+  delete `$E2E_HOME/saves/arene`.
+
+The code lives in `mod/src/`: `engine.rs` (shapes, configuration and messages, independent of the game), `view.rs` (the
+blocks as the engine sees them), `server.rs` (extra blocks and drops), `client.rs` (key, wheel, text and outline),
+`net.rs` (messages) and `lib.rs` (hooks). Code comments are in French.
+
+## Credits and licence
+
+Inspired by FTB Ultimine by FTB. No code or image from it is used.
+
+Released under the [MIT licence](LICENSE).
