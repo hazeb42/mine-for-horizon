@@ -88,14 +88,11 @@ You need:
 
 - Rust 1.99.1 with the `rust-src` component (used by the WebAssembly build);
 - Python 3.11 or later;
-- `cargo-horizon-mod`, Horizon's mod tool, in your `PATH` (or its path in `CARGO_HORIZON_MOD`). See
-  [Horizon's guide to making mods](https://playhorizon.dev/docs/make-a-mod). To build the tool from source:
+- `cargo-horizon-mod`, Horizon's mod tool, in your `PATH` (or its path in `CARGO_HORIZON_MOD`). Install it by following
+  [Horizon's official modding guide](https://playhorizon.dev/docs/make-a-mod).
 
-  ```
-  cargo install --git https://github.com/horizon-rust/horizon --rev f00125f61f794aaa3d4e950d301f353b35b6ee3d cargo-horizon-mod
-  ```
-
-**The Horizon SDK** is the one of the build named in `[native]` of `mod/horizon-mod.toml` (`f00125f`, 19 November 2026).
+**The Horizon SDK:** the mod is built against Horizon SDK revision
+`f00125f61f794aaa3d4e950d301f353b35b6ee3d` (19 November 2026), named in `[native]` of `mod/horizon-mod.toml`.
 `cargo-horizon-mod` fetches it into a `.horizon/` folder the first time it runs, here inside the scripts' working folders
 `target/check/` and `target/hmod/`. If the download fails and you already have a copy of that SDK's `.horizon/` folder,
 copy it into both of those folders.
